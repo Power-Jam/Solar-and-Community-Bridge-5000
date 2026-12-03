@@ -162,17 +162,9 @@ void publish_downlink(uint8_t port, const uint8_t *data, size_t length)
     }
 }
 
-uint8_t join_datarate(uint32_t retry_ms)
-{
-    static_assert(LORA_JOIN_START_SF >= 7 && LORA_JOIN_START_SF <= 12,
-                  "LORA_JOIN_START_SF must be 7..12");
-    uint8_t datarate = 12 - LORA_JOIN_START_SF;
-    while (datarate > 0 && retry_ms >= 120000) {
-        --datarate;
-        retry_ms /= 2;
-    }
-    return datarate;
-}
+// EU868 DR0..DR5 at 125 kHz are SF12..SF7.
+static_assert(LORA_SF >= 7 && LORA_SF <= 12, "LORA_SF must be 7..12");
+constexpr uint8_t LoraDatarate = 12 - LORA_SF;
 
 uint32_t airtime_delay(uint32_t airtime_ms, uint32_t allowance_ms_per_hour)
 {
@@ -236,6 +228,7 @@ public:
         }
 
         scheduleTransmission(millis());
+        pin_channel();
         const int16_t result = LoRaWANNode::activateOTAA(event);
         account_airtime();
 
@@ -246,6 +239,23 @@ public:
                                     RADIOLIB_LORAWAN_NONCES_BUF_SIZE) ==
                   RADIOLIB_LORAWAN_NONCES_BUF_SIZE;
         return result;
+    }
+
+    // Only one uplink frequency: every channel but the chosen EU868 default channel is removed,
+    // also the extra ones TTN adds in the join accept (CFList) or with MAC commands later.
+    // Called before every join and every uplink. RX1 answers on the same frequency.
+    void pin_channel()
+    {
+        static_assert(LORA_CHANNEL_INDEX <= 2, "LORA_CHANNEL_INDEX must be 0..2");
+        const LoRaWANChannel_t none = RADIOLIB_LORAWAN_CHANNEL_NONE;
+        for (size_t i = 0; i < RADIOLIB_LORAWAN_MAX_NUM_DYNAMIC_CHANNELS; ++i) {
+            const LoRaWANChannel_t channel =
+                i == LORA_CHANNEL_INDEX ? band->txFreqs[LORA_CHANNEL_INDEX] : none;
+            dynamicChannels[RADIOLIB_LORAWAN_UPLINK][i] = channel;
+            dynamicChannels[RADIOLIB_LORAWAN_DOWNLINK][i] = channel;
+        }
+        channelMasks[0] = 1U << LORA_CHANNEL_INDEX;
+        channelFlags[0] = 1U << LORA_CHANNEL_INDEX;
     }
 
     void account_airtime()
@@ -295,7 +305,7 @@ void radio_task(void *)
     }
 
     int16_t result = radio.begin(
-        868.1, 125, 7, 5, RADIOLIB_SX126X_SYNC_WORD_PUBLIC,
+        868.3, 125, 7, 5, RADIOLIB_SX126X_SYNC_WORD_PUBLIC,
         14, 8, LORA_TCXO_VOLTAGE);
     // Core1262 switch logic is inverted: RXEN=0/TXEN=1 receives, RXEN=1/TXEN=0 transmits.
     radio.setRfSwitchPins(LORA_GPIO_TX_ENABLE, LORA_GPIO_RX_ENABLE);
@@ -332,7 +342,8 @@ void radio_task(void *)
     }
 
     node.setDutyCycle(false);
-    node.setADR(true);
+    // Fixed SF: no ADR, so the network cannot move the uplinks to a slower SF.
+    node.setADR(false);
     node.scanGuard = 50;
 
     uint32_t join_retry_ms = 60000;
@@ -396,14 +407,12 @@ void radio_task(void *)
         }
 
         if (!node.isActivated() && node.can_transmit()) {
-            // EU868 DR0..DR5 at 125 kHz are SF12..SF7.
-            const uint8_t join_dr = join_datarate(join_retry_ms);
-            const unsigned join_sf = 12U - join_dr;
+            const unsigned join_sf = LORA_SF;
             char join_status[160];
             snprintf(join_status, sizeof(join_status),
                      "Joining TTN / LoRaWAN 1.1 / SF%u...", join_sf);
             publish_status(join_status);
-            result = node.setDatarate(join_dr);
+            result = node.setDatarate(LoraDatarate);
             if (result == RADIOLIB_ERR_NONE) {
                 LoRaWANJoinEvent_t event{};
                 result = node.activateOTAA(&event);
@@ -501,6 +510,9 @@ void radio_task(void *)
                      "Sending %s / waiting for RX windows...", uplink_name(kind));
             publish_status(status);
             node.scheduleTransmission(millis());
+            // Set again before every uplink, in case a MAC command from TTN changed it.
+            node.setDatarate(LoraDatarate);
+            node.pin_channel();
             result = node.sendReceive(uplink.data, uplink.length, uplink.port,
                                       downlink, &downlink_length, false,
                                       &uplink_event, &downlink_event);

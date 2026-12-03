@@ -59,9 +59,13 @@
 // stays on all day.
 #define LORA_AIRTIME_ALLOWANCE_MS_PER_HOUR 10000
 
-// Spreading factor of the first TTN join attempt (7..12). Every failed attempt goes one SF
-// higher, up to SF12. SF9 reaches through the walls of the building on the first try.
-#define LORA_JOIN_START_SF 7
+// Spreading factor for every join attempt and every uplink (7..12). A failed join is tried
+// again on the same SF after the wait time. ADR is off, so TTN cannot change it.
+#define LORA_SF 7
+
+// The only uplink frequency, one of the three EU868 default channels (the only ones allowed
+// for joining): 0 = 868.1 MHz, 1 = 868.3 MHz, 2 = 868.5 MHz.
+#define LORA_CHANNEL_INDEX 1
 
 // Automatic uplinks, in minutes (0 = only with the dashboard button). Counted from joining TTN,
 // and again from every send of that type (a button press too). When there is nothing to send
