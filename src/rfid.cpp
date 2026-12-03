@@ -13,20 +13,43 @@ namespace
     MFRC522 rfid2(RFID2_GPIO_SS, RFID_RST_PIN);
     MFRC522 rfid3(RFID3_GPIO_SS, RFID_RST_PIN);
 
+    struct KnownTag
+    {
+        const char *uid;
+        const char *name;
+    };
+
+    // The tags on the game pieces, by UID (as printed on the serial monitor).
+    const KnownTag known_tags[] = {
+        {"7AAF1F3E", "Solar panel"},
+        {"62DF203E", "Light bulb"},
+        {"6BC7223E", "Sun"},
+        {"636D213E", "Battery"},
+        {"C41C213E", "House"},
+    };
+
+    const char *tag_name(const char *uid)
+    {
+        for (const auto &tag : known_tags)
+        {
+            if (strcmp(tag.uid, uid) == 0)
+            {
+                return tag.name;
+            }
+        }
+        return "Unknown tag";
+    }
+
     void scan_reader(MFRC522 &reader, const char *name)
     {
         if (reader.PICC_IsNewCardPresent() && reader.PICC_ReadCardSerial())
         {
-            Serial.printf("[RFID] %s UID: ", name);
+            char uid[2 * sizeof(reader.uid.uidByte) + 1] = "";
             for (byte i = 0; i < reader.uid.size; ++i)
             {
-                if (reader.uid.uidByte[i] < 0x10)
-                {
-                    Serial.print('0');
-                }
-                Serial.print(reader.uid.uidByte[i], HEX);
+                snprintf(uid + 2 * i, 3, "%02X", reader.uid.uidByte[i]);
             }
-            Serial.println();
+            Serial.printf("[RFID] %s: %s (UID %s)\n", name, tag_name(uid), uid);
 
             reader.PICC_HaltA();
             reader.PCD_StopCrypto1();
