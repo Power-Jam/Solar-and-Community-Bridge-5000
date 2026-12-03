@@ -17,15 +17,12 @@
 #define I2C_GPIO_SCL 46
 #define I2C_GPIO_SDA 45
 
-// Reader 1 is the reader on GPIO 28 (the only one that answers so far, a 0xB2 clone chip).
-// The readers on GPIO 9 and 10 do not answer yet (hardware: their SCK/MOSI or RST).
 #define RFID1_GPIO_SS 28
 #define RFID2_GPIO_SS 10
 #define RFID3_GPIO_SS 9
-// SCK and MOSI are swapped on the board: GPIO 7 is the clock, GPIO 6 the data out.
-#define RFID_GPIO_SCK 6
-#define RFID_GPIO_MOSI 8
-#define RFID_GPIO_MISO 7
+#define RFID_GPIO_SCK 7
+#define RFID_GPIO_MOSI 6
+#define RFID_GPIO_MISO 8
 
 #define PANEL_WIDTH 1024
 #define PANEL_HEIGHT 600
