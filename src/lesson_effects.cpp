@@ -35,9 +35,9 @@ void set_rise(void *object, int32_t value)
     lv_obj_set_style_translate_y(static_cast<lv_obj_t *>(object), value, 0);
 }
 
-void set_tint(void *object, int32_t value)
+void set_flash(void *object, int32_t value)
 {
-    lv_obj_set_style_image_recolor_opa(static_cast<lv_obj_t *>(object), static_cast<lv_opa_t>(value), 0);
+    lv_obj_set_style_bg_opa(static_cast<lv_obj_t *>(object), static_cast<lv_opa_t>(value), 0);
 }
 
 bool is_tile(const lv_obj_t *object)
@@ -176,10 +176,48 @@ void lesson_effects_reveal(lv_obj_t *panel)
     }
 }
 
-void lesson_effects_wrong(lv_obj_t *tile)
+// The tile pictures are rounded squares on a cream background, with corners about 28 % of their width
+// (23 px on the small tiles, 46 px on the big ones). So the flash is a rounded box on top of the
+// picture, not a tint of the whole (square) picture; as a child it also follows the shake.
+void lesson_effects_wrong(lv_obj_t *tile, bool stay)
 {
-    lv_anim_delete(tile, set_tint);
-    lv_obj_set_style_image_recolor(tile, Wrong, 0);
-    set_tint(tile, LV_OPA_60);
-    animate(tile, set_tint, LV_OPA_60, LV_OPA_TRANSP, 500, 120, lv_anim_path_ease_in);
+    constexpr int32_t CornerPercent = 28;
+    lv_obj_update_layout(tile);
+    const int32_t size = std::min(lv_obj_get_width(tile), lv_obj_get_height(tile));
+    if (size <= 0) {
+        return;
+    }
+    lv_obj_clean(tile);  // an earlier flash still fading; the pictures have no other children
+    lv_obj_t *flash = lv_obj_create(tile);
+    lv_obj_remove_style_all(flash);
+    lv_obj_remove_flag(flash, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(flash, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(flash, LV_OBJ_FLAG_IGNORE_LAYOUT);
+    lv_obj_set_size(flash, lv_pct(100), lv_pct(100));
+    lv_obj_set_style_radius(flash, size * CornerPercent / 100, 0);
+    lv_obj_set_style_bg_color(flash, Wrong, 0);
+    set_flash(flash, LV_OPA_60);
+    lv_anim_t anim;
+    lv_anim_init(&anim);
+    lv_anim_set_var(&anim, flash);
+    lv_anim_set_exec_cb(&anim, set_flash);
+    // A tint that stays settles at a lighter red, so the picture can still be made out.
+    lv_anim_set_values(&anim, LV_OPA_60, stay ? LV_OPA_40 : LV_OPA_TRANSP);
+    lv_anim_set_duration(&anim, 500);
+    lv_anim_set_delay(&anim, 120);
+    lv_anim_set_path_cb(&anim, lv_anim_path_ease_in);
+    if (!stay) {
+        lv_anim_set_completed_cb(&anim, lv_obj_delete_anim_completed_cb);
+    }
+    lv_anim_start(&anim);
+}
+
+bool lesson_effects_is_wrong(lv_obj_t *tile)
+{
+    return lv_obj_get_child_count(tile) > 0;
+}
+
+void lesson_effects_clear_wrong(lv_obj_t *tile)
+{
+    lv_obj_clean(tile);  // the red box (and its animation) is the pictures' only child
 }
