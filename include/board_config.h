@@ -8,8 +8,8 @@
 #define BLIGHT_PWM_HZ 30000
 #define BLIGHT_ON_LEVEL 1
 // Backlight brightness in percent: normal use, and after BLIGHT_DIM_AFTER_MS without a touch.
-#define BLIGHT_ACTIVE_PERCENT 40
-#define BLIGHT_DIM_PERCENT 10
+#define BLIGHT_ACTIVE_PERCENT 100
+#define BLIGHT_DIM_PERCENT 80
 #define BLIGHT_DIM_AFTER_MS 60000
 
 #define TOUCH_GPIO_RST 40
@@ -17,12 +17,15 @@
 #define I2C_GPIO_SCL 46
 #define I2C_GPIO_SDA 45
 
-#define RFID1_GPIO_SS 10
-#define RFID2_GPIO_SS 9
-#define RFID3_GPIO_SS 28
+// Reader 1 is the reader on GPIO 28 (the only one that answers so far, a 0xB2 clone chip).
+// The readers on GPIO 9 and 10 do not answer yet (hardware: their SCK/MOSI or RST).
+#define RFID1_GPIO_SS 28
+#define RFID2_GPIO_SS 10
+#define RFID3_GPIO_SS 9
+// SCK and MOSI are swapped on the board: GPIO 7 is the clock, GPIO 6 the data out.
 #define RFID_GPIO_SCK 6
-#define RFID_GPIO_MOSI 7
-#define RFID_GPIO_MISO 8
+#define RFID_GPIO_MOSI 8
+#define RFID_GPIO_MISO 7
 
 #define PANEL_WIDTH 1024
 #define PANEL_HEIGHT 600
@@ -58,7 +61,7 @@
 
 // Spreading factor of the first TTN join attempt (7..12). Every failed attempt goes one SF
 // higher, up to SF12. SF9 reaches through the walls of the building on the first try.
-#define LORA_JOIN_START_SF 12
+#define LORA_JOIN_START_SF 7
 
 // Automatic uplinks, in minutes (0 = only with the dashboard button). Counted from joining TTN,
 // and again from every send of that type (a button press too). When there is nothing to send
