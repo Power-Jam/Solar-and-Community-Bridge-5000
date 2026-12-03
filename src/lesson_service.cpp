@@ -2,6 +2,7 @@
 
 #include "eez-flow.h"
 #include "lesson_effects.h"
+#include "rfid.h"
 #include "screen_backgrounds.h"
 #include "screens.h"
 #include "vars.h"
@@ -51,21 +52,66 @@ constexpr uint32_t NextFadeMs = 300;
 
 enum class Answer : uint8_t { Right, Wrong };
 
+// The tiles are answered with the game pieces on the RFID readers, not by touch (see Question).
 struct Tile {
     lv_obj_t *const *object;
     int32_t step;
     Answer answer;
-    int32_t story;  // lessonChoice a right answer sets (1 battery, 2 lamp, 3 house); 0 keeps it
+    int32_t story;    // lessonChoice a right answer sets (1 battery, 2 lamp, 3 house); 0 keeps it
+    RfidPiece piece;  // the game piece that stands for this tile
 };
 
 const Tile tiles[] = {
-    {&objects.lesson_q1_sun, SunQuestion, Answer::Right, 0},
-    {&objects.lesson_q1_lamp, SunQuestion, Answer::Wrong, 0},
-    {&objects.lesson_q1_house, SunQuestion, Answer::Wrong, 0},
-    {&objects.lesson_q2_battery, CloudQuestion, Answer::Right, 1},
-    {&objects.lesson_q2_lamp, CloudQuestion, Answer::Right, 2},
-    {&objects.lesson_q2_house, CloudQuestion, Answer::Right, 3},
+    {&objects.lesson_q1_sun, SunQuestion, Answer::Right, 0, RfidPiece::Sun},
+    {&objects.lesson_q1_lamp, SunQuestion, Answer::Wrong, 0, RfidPiece::LightBulb},
+    {&objects.lesson_q1_house, SunQuestion, Answer::Wrong, 0, RfidPiece::House},
+    {&objects.lesson_q2_battery, CloudQuestion, Answer::Right, 1, RfidPiece::Battery},
+    {&objects.lesson_q2_lamp, CloudQuestion, Answer::Right, 2, RfidPiece::LightBulb},
+    {&objects.lesson_q2_house, CloudQuestion, Answer::Right, 3, RfidPiece::House},
 };
+
+// A question is laid out with the pieces as its picture shows it: readers 1, 2 and 3 are the left,
+// middle and right picture. Two hold the pieces shown; the one under the "?" takes the answer.
+constexpr uint8_t ReaderCount = 3;
+struct Question {
+    int32_t step;
+    uint8_t answer_reader;                     // 1-3: the reader under the "?"
+    RfidPiece pieces[ReaderCount];             // what the other readers must hold
+    lv_obj_t *const *pictures[ReaderCount];    // the picture above each reader
+    const char *files[ReaderCount];            // what those pictures show with nothing placed
+};
+
+const char *const Questionmark = "S:/assets/lesson1/questionmark-tile.jpg";
+const char *const SolarPanelPicture = "S:/assets/lesson1/solar-panel.jpg";
+const char *const BatteryPicture = "S:/assets/lesson1/battery-full-tile.jpg";
+
+const Question questions[] = {
+    // solar panel + ? -> battery
+    {SunQuestion, 2, {RfidPiece::SolarPanel, RfidPiece::None, RfidPiece::Battery},
+     {&objects.lesson_step_1_pic_2, &objects.lesson_step_1_pic_4, &objects.lesson_step_1_pic_3},
+     {SolarPanelPicture, Questionmark, BatteryPicture}},
+    // solar panel + cloudy sun -> ? (there is no cloud piece: the sun stands for it)
+    {CloudQuestion, 3, {RfidPiece::SolarPanel, RfidPiece::Sun, RfidPiece::None},
+     {&objects.lesson_step_6_pic_5, &objects.lesson_step_6_pic_3, &objects.lesson_step_6_pic_2},
+     {SolarPanelPicture, "S:/assets/lesson1/cloudy-sun-tile.jpg", Questionmark}},
+};
+
+// The big (165 px) picture of each piece, shown above the reader it lies on.
+const char *piece_picture(RfidPiece piece)
+{
+    switch (piece) {
+    case RfidPiece::SolarPanel: return SolarPanelPicture;
+    case RfidPiece::Sun: return "S:/assets/lesson1/sun-tile-2.jpg";
+    case RfidPiece::Battery: return BatteryPicture;
+    case RfidPiece::LightBulb: return "S:/assets/lesson1/lightbulb-tile.jpg";
+    case RfidPiece::House: return "S:/assets/lesson1/house-tile-5.jpg";
+    default: return nullptr;
+    }
+}
+
+constexpr lv_opa_t EmptySlotOpa = LV_OPA_40;  // a piece the picture shows, not placed yet
+constexpr lv_opa_t PickedTileOpa = LV_OPA_30;  // a small tile whose picture flew up to the "?"
+constexpr uint32_t FlyMs = 450;                // from the small tile up to the "?"
 
 lv_timer_t *keep_up_timer = nullptr;
 uint8_t done_stories = 0;  // bit n: story n + 1 picked in this run of the level
@@ -217,8 +263,8 @@ int32_t shake_path(const lv_anim_t *anim)
     return (lv_trigo_sin(static_cast<int16_t>(phase)) * 8 * fade) / (LV_TRIGO_SIN_MAX * 1024);
 }
 
-// A wrong tile shakes "no" and the question stays.
-void shake(lv_obj_t *tile)
+// A wrong tile shakes "no" and the question stays. delay_ms: after a picture has flown in.
+void shake(lv_obj_t *tile, uint32_t delay_ms = 0)
 {
     lv_anim_delete(tile, set_translate_x);
     lv_anim_t anim;
@@ -226,21 +272,26 @@ void shake(lv_obj_t *tile)
     lv_anim_set_var(&anim, tile);
     lv_anim_set_exec_cb(&anim, set_translate_x);
     lv_anim_set_values(&anim, 0, 0);
+    lv_anim_set_delay(&anim, delay_ms);
     lv_anim_set_duration(&anim, 420);
     lv_anim_set_path_cb(&anim, shake_path);
     lv_anim_set_completed_cb(&anim, [](lv_anim_t *a) { set_translate_x(a->var, 0); });
     lv_anim_start(&anim);
 }
 
-void on_tile_clicked(lv_event_t *event)
+lv_timer_t *answer_timer = nullptr;  // a right answer waiting for its picture to fly in
+
+void stop_answer()
 {
-    const Tile &tile = *static_cast<const Tile *>(lv_event_get_user_data(event));
-    if (keep_up_timer || flow_int(FLOW_GLOBAL_VARIABLE_CURRENT_PANEL) != tile.step) {
-        return;
+    if (answer_timer) {
+        lv_timer_delete(answer_timer);
+        answer_timer = nullptr;
     }
-    if (tile.answer == Answer::Wrong) {
-        shake(*tile.object);
-        lesson_effects_wrong(*tile.object);
+}
+
+void answer_right(const Tile &tile)
+{
+    if (keep_up_timer || flow_int(FLOW_GLOBAL_VARIABLE_CURRENT_PANEL) != tile.step) {
         return;
     }
     if (tile.story) {
@@ -254,6 +305,250 @@ void on_tile_clicked(lv_event_t *event)
         return;
     }
     show_keep_up();
+}
+
+void answer_arrived(lv_timer_t *timer)
+{
+    answer_timer = nullptr;  // a one-shot timer deletes itself
+    answer_right(*static_cast<const Tile *>(lv_timer_get_user_data(timer)));
+}
+
+// A right answer counts once its picture has flown up to the "?" (delay_ms), so the learner sees it land.
+void answer(const Tile &tile, uint32_t delay_ms)
+{
+    stop_answer();
+    if (delay_ms == 0) {
+        answer_right(tile);
+        return;
+    }
+    answer_timer = lv_timer_create(answer_arrived, delay_ms, const_cast<Tile *>(&tile));
+    lv_timer_set_repeat_count(answer_timer, 1);
+}
+
+// A picture whose piece is wrong shakes and flashes red. With stay (a wrong piece lies
+// on its reader) it stays red until that piece is lifted.
+void reject(lv_obj_t *picture, bool stay, uint32_t delay_ms = 0)
+{
+    shake(picture, delay_ms);
+    lesson_effects_wrong(picture, stay);
+}
+
+RfidPiece seen_pieces[ReaderCount];
+int32_t seen_step = -1;  // the question seen_pieces belongs to; -1 off a question
+const Question *shown_question = nullptr;  // whose pictures show the pieces
+
+void show_file(lv_obj_t *picture, const char *file)
+{
+    const void *image = screen_backgrounds_image(file);
+    if (image && lv_image_get_src(picture) != image) {
+        lv_image_set_src(picture, image);
+    }
+}
+
+void set_pop(void *object, int32_t value)
+{
+    lv_obj_set_style_transform_scale(static_cast<lv_obj_t *>(object), value, 0);
+}
+
+// A picture whose piece was just placed grows in, so the learner sees the reader saw it.
+void pop(lv_obj_t *picture)
+{
+    lv_anim_delete(picture, set_pop);
+    lv_obj_set_style_transform_pivot_x(picture, lv_pct(50), 0);
+    lv_obj_set_style_transform_pivot_y(picture, lv_pct(50), 0);
+    lv_anim_t anim;
+    lv_anim_init(&anim);
+    lv_anim_set_var(&anim, picture);
+    lv_anim_set_exec_cb(&anim, set_pop);
+    lv_anim_set_values(&anim, 200, LV_SCALE_NONE);
+    lv_anim_set_duration(&anim, 320);
+    lv_anim_set_path_cb(&anim, lv_anim_path_overshoot);
+    lv_anim_start(&anim);
+}
+
+void set_fly_x(void *object, int32_t value)
+{
+    lv_obj_set_style_translate_x(static_cast<lv_obj_t *>(object), value, 0);
+}
+
+void set_fly_y(void *object, int32_t value)
+{
+    lv_obj_set_style_translate_y(static_cast<lv_obj_t *>(object), value, 0);
+}
+
+void fly_anim(lv_obj_t *picture, lv_anim_exec_xcb_t exec, int32_t from, int32_t to)
+{
+    lv_anim_delete(picture, exec);
+    exec(picture, from);
+    lv_anim_t anim;
+    lv_anim_init(&anim);
+    lv_anim_set_var(&anim, picture);
+    lv_anim_set_exec_cb(&anim, exec);
+    lv_anim_set_values(&anim, from, to);
+    lv_anim_set_duration(&anim, FlyMs);
+    lv_anim_set_path_cb(&anim, lv_anim_path_ease_out);
+    lv_anim_start(&anim);
+}
+
+// The picture of a choice placed on the answer reader starts as the small tile below and grows up
+// into the "?", so it looks as if the tile moved up. The tiles and pictures share their step's panel,
+// so their positions (set by EEZ) can be compared.
+void fly_from(lv_obj_t *tile, lv_obj_t *picture)
+{
+    lv_obj_update_layout(picture);
+    const int32_t tile_w = lv_obj_get_width(tile);
+    const int32_t picture_w = lv_obj_get_width(picture);
+    if (tile_w <= 0 || picture_w <= 0) {
+        pop(picture);
+        return;
+    }
+    const int32_t dx = lv_obj_get_style_x(tile, LV_PART_MAIN) + tile_w / 2 - (lv_obj_get_style_x(picture, LV_PART_MAIN) + picture_w / 2);
+    const int32_t dy = lv_obj_get_style_y(tile, LV_PART_MAIN) + lv_obj_get_height(tile) / 2 -
+                       (lv_obj_get_style_y(picture, LV_PART_MAIN) + lv_obj_get_height(picture) / 2);
+    lv_anim_delete(picture, set_pop);
+    lv_obj_set_style_transform_pivot_x(picture, lv_pct(50), 0);
+    lv_obj_set_style_transform_pivot_y(picture, lv_pct(50), 0);
+    fly_anim(picture, set_fly_x, dx, 0);
+    fly_anim(picture, set_fly_y, dy, 0);
+    fly_anim(picture, set_pop, tile_w * LV_SCALE_NONE / picture_w, LV_SCALE_NONE);
+}
+
+// The choice tile of a question that stands for a piece, if it is on screen.
+const Tile *choice_tile(int32_t step, RfidPiece piece)
+{
+    for (const Tile &tile : tiles) {
+        if (tile.step == step && tile.piece == piece && !lv_obj_has_flag(*tile.object, LV_OBJ_FLAG_HIDDEN)) {
+            return &tile;
+        }
+    }
+    return nullptr;
+}
+
+// Each picture above a reader shows the piece lying on it: the "?" becomes the piece placed there,
+// and a piece the picture shows is faded until it is placed. Set every tick, because a Reload puts
+// the generated pictures back.
+void show_pieces(const Question *question, const RfidPiece *now)
+{
+    if (shown_question && shown_question != question) {
+        for (uint8_t i = 0; i < ReaderCount; ++i) {
+            lv_obj_t *picture = *shown_question->pictures[i];
+            show_file(picture, shown_question->files[i]);
+            lv_obj_set_style_image_opa(picture, LV_OPA_COVER, 0);
+            lesson_effects_clear_wrong(picture);
+            lv_anim_delete(picture, set_fly_x);
+            lv_anim_delete(picture, set_fly_y);
+            set_fly_x(picture, 0);
+            set_fly_y(picture, 0);
+            set_pop(picture, LV_SCALE_NONE);
+        }
+        for (const Tile &tile : tiles) {
+            if (tile.step == shown_question->step) {
+                lv_obj_set_style_image_opa(*tile.object, LV_OPA_COVER, 0);
+            }
+        }
+    }
+    shown_question = question;
+    if (!question) {
+        return;
+    }
+    const uint8_t hole = question->answer_reader - 1;
+    for (uint8_t i = 0; i < ReaderCount; ++i) {
+        lv_obj_t *picture = *question->pictures[i];
+        const bool expected = i != hole && now[i] == question->pieces[i];
+        const char *file = piece_picture(now[i]);
+        show_file(picture, expected || !file ? question->files[i] : file);
+        const bool empty = i != hole && now[i] == RfidPiece::None;
+        lv_obj_set_style_image_opa(picture, empty ? EmptySlotOpa : LV_OPA_COVER, 0);
+    }
+    // The tile whose picture is up in the "?" stays faded, as if it left its place.
+    for (const Tile &tile : tiles) {
+        if (tile.step == question->step) {
+            const bool picked = tile.piece == now[hole];
+            lv_obj_set_style_image_opa(*tile.object, picked ? PickedTileOpa : LV_OPA_COVER, 0);
+        }
+    }
+}
+
+// Looks at the readers whenever a piece is placed, lifted or swapped on a question. The pieces
+// lying there when the question shows count as already seen, so they don't answer it by themselves.
+void check_readers(int32_t step)
+{
+    const Question *question = nullptr;
+    for (const Question &q : questions) {
+        if (q.step == step) {
+            question = &q;
+        }
+    }
+    RfidPiece now[ReaderCount];
+    for (uint8_t i = 0; i < ReaderCount; ++i) {
+        now[i] = question ? rfid_piece_on(i + 1) : RfidPiece::None;
+    }
+    show_pieces(question, now);
+    if (!question) {
+        seen_step = -1;
+        return;
+    }
+    const bool changed = memcmp(now, seen_pieces, sizeof(now)) != 0;
+    RfidPiece before[ReaderCount];
+    memcpy(before, seen_pieces, sizeof(now));
+    memcpy(seen_pieces, now, sizeof(now));
+    if (seen_step != step) {
+        seen_step = step;
+        return;
+    }
+    // A piece lifted or swapped takes its red with it; a choice on the answer reader flies up from
+    // its tile, any other piece pops in.
+    const uint8_t hole = question->answer_reader - 1;
+    uint32_t arrive_ms[ReaderCount] = {};
+    for (uint8_t i = 0; i < ReaderCount; ++i) {
+        if (now[i] != before[i]) {
+            lv_obj_t *picture = *question->pictures[i];
+            lesson_effects_clear_wrong(picture);
+            if (i == hole) {
+                stop_answer();  // the piece that was flying in has been lifted
+            }
+            const Tile *from = i == hole ? choice_tile(step, now[i]) : nullptr;
+            if (from) {
+                fly_from(*from->object, picture);
+                arrive_ms[i] = FlyMs;
+            } else if (now[i] != RfidPiece::None) {
+                pop(picture);
+            }
+        }
+    }
+    // Every reader is judged on its own: a wrong piece turns red at once, whatever lies on the
+    // other readers, and stays red while it lies there.
+    const Tile *choice = nullptr;
+    for (const Tile &tile : tiles) {
+        if (tile.step == step && tile.piece == now[hole]) {
+            choice = &tile;
+        }
+    }
+    const bool wrong_answer = now[hole] != RfidPiece::None && (!choice || choice->answer == Answer::Wrong);
+    for (uint8_t i = 0; i < ReaderCount; ++i) {
+        const bool wrong = i == hole ? wrong_answer
+                                     : now[i] != RfidPiece::None && now[i] != question->pieces[i];
+        lv_obj_t *picture = *question->pictures[i];
+        if (wrong && !lesson_effects_is_wrong(picture)) {
+            reject(picture, true, arrive_ms[i]);
+        }
+    }
+    if (!changed || now[hole] == RfidPiece::None || wrong_answer) {
+        return;
+    }
+    // A right answer counts once the other pieces lie where the picture shows them (an empty
+    // reader among them just stays faded).
+    bool laid_out = true;
+    for (uint8_t i = 0; i < ReaderCount; ++i) {
+        if (i != hole && now[i] != question->pieces[i]) {
+            laid_out = false;
+        }
+    }
+    if (laid_out) {
+        answer(*choice, arrive_ms[hole]);
+    } else {
+        stop_answer();  // a side piece was lifted while the answer was flying in
+    }
 }
 
 bool stories_left()
@@ -551,8 +846,7 @@ void lesson_init()
     }
     lesson_effects_init(objects.level1, tile_objects, sizeof(tiles) / sizeof(tiles[0]));
     for (const Tile &tile : tiles) {
-        lv_obj_add_flag(*tile.object, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_add_event_cb(*tile.object, on_tile_clicked, LV_EVENT_CLICKED, const_cast<Tile *>(&tile));
+        lv_obj_remove_flag(*tile.object, LV_OBJ_FLAG_CLICKABLE);  // answered with the RFID readers
     }
     lv_obj_add_event_cb(next_button(), on_next_clicked, LV_EVENT_CLICKED, nullptr);
     lv_obj_add_flag(objects.lesson_keep_up, LV_OBJ_FLAG_HIDDEN);
@@ -565,15 +859,18 @@ void lesson_tick()
         if (on_level_screen) {
             hide_keep_up();
             stop_auto();
+            stop_answer();
             stop_reward();
             lesson_effects_reveal(nullptr);
             lesson_effects_progress(0, false);
         }
+        check_readers(-1);
         on_level_screen = false;
         return;
     }
     const int32_t step = flow_int(FLOW_GLOBAL_VARIABLE_CURRENT_PANEL);
     const int32_t level = flow_int(FLOW_GLOBAL_VARIABLE_CURRENT_LEVEL);
+    check_readers(level == LessonLevel ? step : -1);
     if (level == LessonLevel && step == 0) {  // a new run of the level
         done_stories = 0;
     }
@@ -593,6 +890,7 @@ void lesson_tick()
         shown_step = step;
         shown_level = level;
         stop_auto();
+        stop_answer();
         stop_reward();
         if (level == LessonLevel && step == CloudQuestion) {
             show_done_stories();
