@@ -72,14 +72,16 @@
 // location goes once per calendar day (GPS date, kept in flash), also across restarts.
 #define LORA_AUTO_GPS_RETRY_MINUTES 5
 
-// First INA226, between the solar panel and the inverter module (A0 and A1 to GND = 0x40).
-#define INA_ADDRESS 0x41
+// First INA226, between the solar panel and the inverter module, at its default 0x40
+// (A0 and A1 to GND).
+#define INA_ADDRESS 0x40
 #define INA_SHUNT_OHMS 0.1f
 #define INA_MAX_CURRENT_A 0.8f
 
 // Second sensor, between the battery and the inverter module: an INA260 (built-in 2 mOhm
-// shunt, up to 15 A, no calibration), at 0x40 with A0 and A1 to GND.
-#define INA2_ADDRESS 0x40
+// shunt, up to 15 A, no calibration), at 0x41: its A0 jumper soldered closed (A0 to VS),
+// A1 left open (GND). At its default 0x40 it clashes with the INA226 above.
+#define INA2_ADDRESS 0x41
 #define INA2_MAX_CURRENT_A 15.0f
 
 // Battery: one 3.7 V LiPo pouch cell, 10500 mAh (1060110), charged to 4.2 V by the Waveshare
