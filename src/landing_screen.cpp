@@ -12,6 +12,7 @@
 #include "audio_service.h"
 #include "time_service.h"
 #include "wifi_service.h"
+#include "rfid.h"
 
 #include <cstring>
 #include <cstdlib>
@@ -23,6 +24,7 @@ const lv_color_t Card = lv_color_hex(0x102442);
 const lv_color_t Text = lv_color_hex(0xF7F1EC);
 const lv_color_t Muted = lv_color_hex(0x8C9CA5);
 const lv_color_t Accent = lv_color_hex(0x42F7AD);
+const lv_color_t Warning = lv_color_hex(0xFF6B6B);
 const char *keyboards[] = {
     "1234567890qwertyuiopasdfghjkl;zxcvbnm,./@_-+=!?()[]{}",
     "1234567890QWERTYUIOPASDFGHJKL:ZXCVBNM<>?@_-=+!#$%^&*",
@@ -56,6 +58,13 @@ lv_obj_t *temperature_status_label;
 lv_obj_t *gps_status_label;
 lv_obj_t *downlink_status_label;
 lv_obj_t *energy_labels[INA_SENSOR_COUNT][3];
+struct RfidLabels {
+    lv_obj_t *state;  // Connected / Not found
+    lv_obj_t *link;   // SS pin and chip
+    lv_obj_t *piece;  // what lies on it
+    lv_obj_t *uid;
+};
+RfidLabels rfid_labels[RFID_READER_COUNT];
 lv_obj_t *battery_percent_label;
 lv_obj_t *clock_label;
 lv_obj_t *clock_source_label;
@@ -428,26 +437,77 @@ extern "C" void landing_screen_init()
     constexpr int BottomY = 222;
     constexpr int BottomHeight = 576 - BottomY;
 
-    lv_obj_t *temperature = create_card(landing_screen, 24, BottomY, 312, BottomHeight);
-    add_label(temperature, 16, 16, "TEMPERATURE", Accent, &lv_font_montserrat_20);
+    // Left of LoRaWAN: temperature and GPS on top, the RFID readers below them.
+    constexpr int TopCardHeight = 150;
+    constexpr int RfidY = BottomY + TopCardHeight + 16;
+
+    lv_obj_t *temperature = create_card(landing_screen, 24, BottomY, 312, TopCardHeight);
+    add_label(temperature, 0, 0, "TEMPERATURE", Accent, &lv_font_montserrat_20);
     temperature_label = lv_label_create(temperature);
     lv_obj_set_style_text_color(temperature_label, Text, LV_PART_MAIN);
     lv_obj_set_style_text_font(temperature_label, &lv_font_montserrat_48, LV_PART_MAIN);
     lv_label_set_text(temperature_label, "-- \xC2\xB0" "C");
-    lv_obj_align(temperature_label, LV_ALIGN_CENTER, 0, -6);
+    lv_obj_align(temperature_label, LV_ALIGN_LEFT_MID, 0, 4);
     temperature_status_label = lv_label_create(temperature);
     lv_obj_set_style_text_color(temperature_status_label, Muted, LV_PART_MAIN);
     lv_label_set_text(temperature_status_label, "Waiting for DS18B20...");
-    lv_obj_align(temperature_status_label, LV_ALIGN_CENTER, 0, 44);
+    lv_obj_align(temperature_status_label, LV_ALIGN_BOTTOM_LEFT, 0, 0);
 
-    lv_obj_t *gps = create_card(landing_screen, 352, BottomY, 312, BottomHeight);
-    add_label(gps, 16, 16, "GPS POSITION", Accent, &lv_font_montserrat_20);
+    lv_obj_t *gps = create_card(landing_screen, 352, BottomY, 312, TopCardHeight);
+    add_label(gps, 0, 0, "GPS POSITION", Accent, &lv_font_montserrat_20);
     gps_status_label = lv_label_create(gps);
-    lv_obj_set_pos(gps_status_label, 16, 52);
-    lv_obj_set_width(gps_status_label, 248);
-    lv_label_set_long_mode(gps_status_label, LV_LABEL_LONG_WRAP);
+    lv_obj_set_pos(gps_status_label, 0, 32);
+    lv_obj_set_size(gps_status_label, 280, TopCardHeight - 32 - 32);
+    lv_label_set_long_mode(gps_status_label, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_color(gps_status_label, Muted, LV_PART_MAIN);
     lv_label_set_text(gps_status_label, gps_status);
+
+    // One panel per reader: is it there, how it is wired, and the tag on it.
+    lv_obj_t *rfid = create_card(landing_screen, 24, RfidY, 640, 576 - RfidY);
+    add_label(rfid, 0, 0, "RFID READERS", Accent, &lv_font_montserrat_20);
+    lv_obj_t *bus = lv_label_create(rfid);
+    lv_label_set_text_fmt(bus, "SPI  SCK %d / MOSI %d / MISO %d", RFID_GPIO_SCK,
+                          RFID_GPIO_MOSI, RFID_GPIO_MISO);
+    lv_obj_set_style_text_color(bus, Muted, LV_PART_MAIN);
+    lv_obj_align(bus, LV_ALIGN_TOP_RIGHT, 0, 4);
+    constexpr int PanelWidth = (608 - 2 * 10) / RFID_READER_COUNT;
+    for (uint8_t i = 0; i < RFID_READER_COUNT; ++i) {
+        lv_obj_t *panel = lv_obj_create(rfid);
+        lv_obj_set_pos(panel, i * (PanelWidth + 10), 34);
+        lv_obj_set_size(panel, PanelWidth, 576 - RfidY - 32 - 34);
+        lv_obj_remove_flag(panel, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_style_bg_color(panel, Background, LV_PART_MAIN);
+        lv_obj_set_style_bg_opa(panel, LV_OPA_COVER, LV_PART_MAIN);
+        lv_obj_set_style_border_width(panel, 0, LV_PART_MAIN);
+        lv_obj_set_style_radius(panel, 10, LV_PART_MAIN);
+        lv_obj_set_style_pad_all(panel, 10, LV_PART_MAIN);
+
+        char name[16];
+        snprintf(name, sizeof(name), "READER %u", i + 1);
+        add_label(panel, 0, 0, name, Text);
+        RfidLabels &labels = rfid_labels[i];
+        labels.state = lv_label_create(panel);
+        lv_obj_set_style_text_color(labels.state, Muted, LV_PART_MAIN);
+        lv_label_set_text(labels.state, "...");
+        lv_obj_align(labels.state, LV_ALIGN_TOP_RIGHT, 0, 0);
+        labels.link = lv_label_create(panel);
+        lv_obj_set_pos(labels.link, 0, 20);
+        lv_obj_set_width(labels.link, PanelWidth - 20);
+        lv_label_set_long_mode(labels.link, LV_LABEL_LONG_DOT);
+        lv_obj_set_style_text_color(labels.link, Muted, LV_PART_MAIN);
+        lv_label_set_text(labels.link, "");
+        labels.piece = lv_label_create(panel);
+        lv_obj_set_pos(labels.piece, 0, 46);
+        lv_obj_set_style_text_font(labels.piece, &lv_font_montserrat_20, LV_PART_MAIN);
+        lv_obj_set_style_text_color(labels.piece, Muted, LV_PART_MAIN);
+        lv_label_set_text(labels.piece, "");
+        labels.uid = lv_label_create(panel);
+        lv_obj_set_pos(labels.uid, 0, 72);
+        lv_obj_set_width(labels.uid, PanelWidth - 20);
+        lv_label_set_long_mode(labels.uid, LV_LABEL_LONG_DOT);
+        lv_obj_set_style_text_color(labels.uid, Muted, LV_PART_MAIN);
+        lv_label_set_text(labels.uid, "");
+    }
 
     lv_obj_t *status = create_card(landing_screen, 680, BottomY, 320, BottomHeight);
     add_label(status, 16, 16, "TTN / CLASS A", Accent, &lv_font_montserrat_20);
@@ -510,6 +570,56 @@ void update_temperature()
     }
 }
 
+// Four times a second: each RFID reader, redrawn only when something changed.
+void update_rfid()
+{
+    static uint32_t last_ms;
+    static bool first = true;
+    static RfidReaderStatus shown[RFID_READER_COUNT];
+    const uint32_t now = millis();
+    if (!rfid_labels[0].state || (!first && now - last_ms < 250)) {
+        return;
+    }
+    last_ms = now;
+    for (uint8_t i = 0; i < RFID_READER_COUNT; ++i) {
+        RfidReaderStatus status{};
+        if (!rfid_reader_status(i + 1, &status)) {
+            continue;
+        }
+        RfidReaderStatus &old = shown[i];
+        if (!first && status.connected == old.connected && status.version == old.version &&
+            status.piece == old.piece && strcmp(status.uid, old.uid) == 0) {
+            continue;
+        }
+        old = status;
+        const RfidLabels &labels = rfid_labels[i];
+        lv_label_set_text(labels.state, status.connected ? "Connected" : "Not found");
+        lv_obj_set_style_text_color(labels.state, status.connected ? Accent : Warning, LV_PART_MAIN);
+        if (status.connected) {
+            lv_label_set_text_fmt(labels.link, "SS GPIO%u / %s", status.ss_gpio,
+                                  rfid_chip_name(status.version));
+        } else {
+            lv_label_set_text_fmt(labels.link, "SS GPIO%u / no answer", status.ss_gpio);
+        }
+        if (!status.connected) {
+            lv_label_set_text(labels.piece, "--");
+            lv_obj_set_style_text_color(labels.piece, Muted, LV_PART_MAIN);
+            lv_label_set_text(labels.uid, "Check wiring and 3.3 V");
+        } else {
+            lv_label_set_text(labels.piece, rfid_piece_name(status.piece));
+            lv_obj_set_style_text_color(labels.piece,
+                                        status.piece == RfidPiece::None ? Muted : Text,
+                                        LV_PART_MAIN);
+            if (status.uid[0]) {
+                lv_label_set_text_fmt(labels.uid, "UID %s", status.uid);
+            } else {
+                lv_label_set_text(labels.uid, "Waiting for a tag");
+            }
+        }
+    }
+    first = false;
+}
+
 // Once a second: the time (SAST) and which source set it.
 void update_clock()
 {
@@ -542,6 +652,7 @@ extern "C" void landing_screen_tick()
 {
     update_temperature();
     update_clock();
+    update_rfid();
     if (wifi_read_status(wifi_status, sizeof(wifi_status))) {
         update_wifi_fields();
     }
