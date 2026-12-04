@@ -47,6 +47,11 @@ const Background backgrounds[] = {
     {&objects.profile_background, "S:/assets/profile-background.jpg"},
     {&objects.shop_background, "S:/assets/shop-background.jpg"},
     {&objects.overlay_buy_wear, "S:/assets/overlay-buy-wear.jpg"},
+    // Title, card and text of each tutorial; tutorial_service plays the GIF over the card.
+    {&objects.tutorial_add_user_background, "S:/assets/tutorial/add-user-background.jpg"},
+    {&objects.tutorial_energy_overview_background, "S:/assets/tutorial/energy-overview-background.jpg"},
+    {&objects.tutorial_shop_background, "S:/assets/tutorial/shop-background.jpg"},
+    {&objects.tutorial_level_background, "S:/assets/tutorial/level-background.jpg"},
     // One nav bar per screen that has one; the title is part of the image.
     {&objects.nav_bar_chapters__nav_bar, "S:/assets/nav-bar-chapters.jpg"},
     {&objects.nav_bar_roadmap__nav_bar, "S:/assets/nav-bar.jpg"},

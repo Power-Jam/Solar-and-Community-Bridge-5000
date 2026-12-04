@@ -15,6 +15,7 @@
 #include "screen_backgrounds.h"
 #include "battery_indicator.h"
 #include "energy_overview.h"
+#include "tutorial_service.h"
 #include "splash_screen.h"
 #include "sd_service.h"
 #include "lora_service.h"
@@ -103,6 +104,7 @@ void setup()
     landing_screen_init();
     battery_indicator_init();
     energy_overview_init();
+    tutorial_init();
     splash_screen_init();
     sd_service_init();
 #if ASSETS_ON_SD_CARD

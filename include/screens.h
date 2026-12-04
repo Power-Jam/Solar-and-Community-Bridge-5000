@@ -22,7 +22,11 @@ enum ScreensEnum {
     SCREEN_ID_PROFILE_PAGE = 9,
     SCREEN_ID_SHOP_PAGE = 10,
     SCREEN_ID_AI_FORECAST = 11,
-    _SCREEN_ID_LAST = 11
+    SCREEN_ID_TUTORIAL_ADD_USER = 12,
+    SCREEN_ID_TUTORIAL_ENERGY_OVERVIEW = 13,
+    SCREEN_ID_TUTORIAL_SHOP = 14,
+    SCREEN_ID_TUTORIAL_LEVEL = 15,
+    _SCREEN_ID_LAST = 15
 };
 
 typedef struct _objects_t {
@@ -37,6 +41,10 @@ typedef struct _objects_t {
     lv_obj_t *profile_page;
     lv_obj_t *shop_page;
     lv_obj_t *ai_forecast;
+    lv_obj_t *tutorial_add_user;
+    lv_obj_t *tutorial_energy_overview;
+    lv_obj_t *tutorial_shop;
+    lv_obj_t *tutorial_level;
     lv_obj_t *nav_bar_chapters;
     lv_obj_t *nav_bar_chapters__nav_bar;
     lv_obj_t *nav_bar_chapters__back_button;
@@ -238,6 +246,7 @@ typedef struct _objects_t {
     lv_obj_t *nav_bar_ai_forecast__avatar_image_no_coins;
     lv_obj_t *homepage_background;
     lv_obj_t *btn_start;
+    lv_obj_t *btn_tutorial;
     lv_obj_t *btn_users;
     lv_obj_t *home_avatar_center;
     lv_obj_t *home_name_center;
@@ -486,6 +495,18 @@ typedef struct _objects_t {
     lv_obj_t *forecast_learner_button;
     lv_obj_t *obj23;
     lv_obj_t *forecast_avatar_cover;
+    lv_obj_t *tutorial_add_user_background;
+    lv_obj_t *tutorial_add_user_gif;
+    lv_obj_t *tutorial_add_user_next;
+    lv_obj_t *tutorial_energy_overview_background;
+    lv_obj_t *tutorial_energy_overview_gif;
+    lv_obj_t *tutorial_energy_overview_next;
+    lv_obj_t *tutorial_shop_background;
+    lv_obj_t *tutorial_shop_gif;
+    lv_obj_t *tutorial_shop_next;
+    lv_obj_t *tutorial_level_background;
+    lv_obj_t *tutorial_level_gif;
+    lv_obj_t *tutorial_level_next;
 } objects_t;
 
 extern objects_t objects;
@@ -533,6 +554,22 @@ void tick_screen_shop_page();
 void create_screen_ai_forecast();
 void delete_screen_ai_forecast();
 void tick_screen_ai_forecast();
+
+void create_screen_tutorial_add_user();
+void delete_screen_tutorial_add_user();
+void tick_screen_tutorial_add_user();
+
+void create_screen_tutorial_energy_overview();
+void delete_screen_tutorial_energy_overview();
+void tick_screen_tutorial_energy_overview();
+
+void create_screen_tutorial_shop();
+void delete_screen_tutorial_shop();
+void tick_screen_tutorial_shop();
+
+void create_screen_tutorial_level();
+void delete_screen_tutorial_level();
+void tick_screen_tutorial_level();
 
 void create_user_widget_nav_bar(lv_obj_t *parent_obj, void *flowState, int startWidgetIndex);
 void tick_user_widget_nav_bar(void *flowState, int startWidgetIndex);
