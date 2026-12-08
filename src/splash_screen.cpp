@@ -1,5 +1,6 @@
 #include "splash_screen.h"
 
+#include "app_start.h"
 #include "eez-flow.h"
 #include "screen_backgrounds.h"
 #include "screens.h"
@@ -7,11 +8,6 @@
 
 #include <Arduino.h>
 #include <lvgl.h>
-
-// Set in platformio.ini; without it, the dashboard is shown as before.
-#ifndef DEVELOPER_MODE
-#define DEVELOPER_MODE 1
-#endif
 
 namespace
 {
@@ -117,9 +113,9 @@ void splash_screen_tick()
         lv_screen_load_anim(next_screen, LV_SCR_LOAD_ANIM_FADE_IN, 300, 0, true);
 #else
         // Straight to the app screens, through the EEZ flow as the dashboard's button does;
-        // the splash is deleted once the fade has finished. The energy overview comes first,
-        // before choosing a learner.
-        eez_flow_set_screen(SCREEN_ID_AI_FORECAST, LV_SCR_LOAD_ANIM_FADE_IN, 300, 0);
+        // the splash is deleted once the fade has finished. FIRST_APP_SCREEN says whether the
+        // energy overview comes before choosing a learner.
+        eez_flow_set_screen(FIRST_APP_SCREEN, LV_SCR_LOAD_ANIM_FADE_IN, 300, 0);
         lv_obj_delete_delayed(splash, 400);
 #endif
         splash = nullptr;

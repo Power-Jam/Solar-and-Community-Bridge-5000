@@ -1,6 +1,9 @@
 #include "energy_overview.h"
 
+#include "app_start.h"
+#include "eez-flow.h"
 #include "screens.h"
+#include "vars.h"
 #include "time_service.h"
 
 #include <lvgl.h>
@@ -186,10 +189,32 @@ void update(lv_timer_t *)
 
     update_axis(now);
 }
+
+#if !ENERGY_OVERVIEW_FIRST
+void open_learner_choice(void *)
+{
+    eez_flow_set_screen(SCREEN_ID_HOME_PAGE, LV_SCR_LOAD_ANIM_NONE, 0, 0);
+}
+
+// Chapters and the profile go back to choosing a learner through the overview (forecastMode 0);
+// while it is skipped, pass straight on. The battery button (forecastMode 1) still opens it.
+void skip_before_learner_choice(lv_event_t *)
+{
+    if (eez::flow::getGlobalVariable(FLOW_GLOBAL_VARIABLE_FORECAST_MODE).getInt32() == 0) {
+        lv_async_call(open_learner_choice, nullptr);
+    }
+}
+#endif
 }
 
 void energy_overview_init()
 {
+#if !ENERGY_OVERVIEW_FIRST
+    if (objects.ai_forecast) {
+        lv_obj_add_event_cb(objects.ai_forecast, skip_before_learner_choice,
+                            LV_EVENT_SCREEN_LOAD_START, nullptr);
+    }
+#endif
     create_date_label();
     create_grid();
     update(nullptr);

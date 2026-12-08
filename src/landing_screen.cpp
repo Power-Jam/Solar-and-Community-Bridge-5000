@@ -1,6 +1,7 @@
 #include "landing_screen.h"
 #include "ui.h"
 
+#include "app_start.h"
 #include "eez-flow.h"
 #include "screens.h"
 #include "sd_service.h"
@@ -204,8 +205,8 @@ void add_label(lv_obj_t *parent, int x, int y, const char *text, lv_color_t colo
 void open_existing_screens(lv_event_t *event)
 {
     if (lv_event_get_code(event) == LV_EVENT_CLICKED) {
-        // The app starts on the energy overview, before choosing a learner.
-        eez_flow_set_screen(SCREEN_ID_AI_FORECAST, LV_SCR_LOAD_ANIM_NONE, 0, 0);
+        // FIRST_APP_SCREEN says whether the energy overview comes before choosing a learner.
+        eez_flow_set_screen(FIRST_APP_SCREEN, LV_SCR_LOAD_ANIM_NONE, 0, 0);
     }
 }
 
@@ -357,6 +358,171 @@ void create_wifi_screen()
               "WPA/WPA2 Personal or open WiFi / credentials saved after connection", Muted);
 }
 }
+
+#if !DEVELOPER_MODE
+// Without developer mode the dashboard is reached from choosing a learner: a button at the
+// bottom left asks for DASHBOARD_PIN, and the right PIN opens the dashboard.
+namespace
+{
+const lv_color_t HomeGreen = lv_color_hex(0x2F6B45);
+const lv_color_t HomeCream = lv_color_hex(0xFAF7EF);
+const lv_color_t HomeText = lv_color_hex(0x18352A);
+const lv_color_t HomeWarning = lv_color_hex(0xB0202A);
+const char *const PinKeys[] = {"1", "2", "3", "\n",
+                               "4", "5", "6", "\n",
+                               "7", "8", "9", "\n",
+                               LV_SYMBOL_BACKSPACE, "0", LV_SYMBOL_OK, ""};
+
+lv_obj_t *pin_overlay;
+lv_obj_t *pin_field;
+lv_obj_t *pin_feedback;
+
+void close_pin_dialog()
+{
+    lv_textarea_set_text(pin_field, "");
+    lv_label_set_text(pin_feedback, "");
+    lv_obj_add_flag(pin_overlay, LV_OBJ_FLAG_HIDDEN);
+}
+
+void check_pin()
+{
+    if (std::strcmp(lv_textarea_get_text(pin_field), DASHBOARD_PIN) == 0) {
+        close_pin_dialog();
+        current_screen = Screen::Dashboard;
+        lv_screen_load(landing_screen);
+    } else {
+        lv_textarea_set_text(pin_field, "");
+        lv_label_set_text(pin_feedback, "Wrong PIN, try again");
+    }
+}
+
+void pin_key_event(lv_event_t *event)
+{
+    lv_obj_t *keypad = static_cast<lv_obj_t *>(lv_event_get_target(event));
+    const char *key = lv_buttonmatrix_get_button_text(keypad, lv_buttonmatrix_get_selected_button(keypad));
+    if (!key) {
+        return;
+    }
+    if (std::strcmp(key, LV_SYMBOL_BACKSPACE) == 0) {
+        lv_textarea_delete_char(pin_field);
+    } else if (std::strcmp(key, LV_SYMBOL_OK) == 0) {
+        check_pin();
+    } else {
+        lv_label_set_text(pin_feedback, "");
+        lv_textarea_add_text(pin_field, key);
+    }
+}
+
+void open_pin_dialog(lv_event_t *)
+{
+    close_pin_dialog();
+    lv_obj_remove_flag(pin_overlay, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_move_foreground(pin_overlay);
+}
+
+void cancel_pin_dialog(lv_event_t *)
+{
+    close_pin_dialog();
+}
+
+void hide_pin_dialog_on_load(lv_event_t *)
+{
+    close_pin_dialog();
+}
+
+void create_dashboard_access()
+{
+    lv_obj_t *home = objects.home_page;
+    if (!home) {
+        return;
+    }
+
+    lv_obj_t *button = lv_button_create(home);
+    lv_obj_set_pos(button, 24, 526);
+    lv_obj_set_size(button, 170, 44);
+    lv_obj_set_style_radius(button, 12, LV_PART_MAIN);
+    lv_obj_set_style_shadow_width(button, 0, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(button, HomeGreen, LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(button, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_t *button_label = lv_label_create(button);
+    lv_label_set_text(button_label, LV_SYMBOL_SETTINGS "  Dashboard");
+    lv_obj_set_style_text_color(button_label, HomeCream, LV_PART_MAIN);
+    lv_obj_set_style_text_font(button_label, &lv_font_montserrat_20, LV_PART_MAIN);
+    lv_obj_center(button_label);
+    lv_obj_add_event_cb(button, open_pin_dialog, LV_EVENT_CLICKED, nullptr);
+
+    // Darkens the whole screen and catches every touch outside the PIN card.
+    pin_overlay = lv_obj_create(home);
+    lv_obj_set_pos(pin_overlay, 0, 0);
+    lv_obj_set_size(pin_overlay, 1024, 600);
+    lv_obj_remove_flag(pin_overlay, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(pin_overlay, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_bg_color(pin_overlay, lv_color_hex(0x000000), LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(pin_overlay, LV_OPA_50, LV_PART_MAIN);
+    lv_obj_set_style_border_width(pin_overlay, 0, LV_PART_MAIN);
+    lv_obj_set_style_radius(pin_overlay, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(pin_overlay, 0, LV_PART_MAIN);
+
+    lv_obj_t *card = lv_obj_create(pin_overlay);
+    lv_obj_set_size(card, 380, 520);
+    lv_obj_center(card);
+    lv_obj_remove_flag(card, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_bg_color(card, HomeCream, LV_PART_MAIN);
+    lv_obj_set_style_border_width(card, 0, LV_PART_MAIN);
+    lv_obj_set_style_radius(card, 16, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(card, 0, LV_PART_MAIN);
+
+    lv_obj_t *title = lv_label_create(card);
+    lv_label_set_text(title, "Enter PIN");
+    lv_obj_set_style_text_color(title, HomeText, LV_PART_MAIN);
+    lv_obj_set_style_text_font(title, &lv_font_montserrat_24, LV_PART_MAIN);
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 18);
+
+    pin_field = lv_textarea_create(card);
+    lv_obj_set_size(pin_field, 300, LV_SIZE_CONTENT);
+    lv_obj_align(pin_field, LV_ALIGN_TOP_MID, 0, 58);
+    lv_textarea_set_one_line(pin_field, true);
+    lv_textarea_set_password_mode(pin_field, true);
+    lv_textarea_set_max_length(pin_field, 8);
+    lv_textarea_set_accepted_chars(pin_field, "0123456789");
+    lv_obj_set_style_text_font(pin_field, &lv_font_montserrat_24, LV_PART_MAIN);
+    lv_obj_set_style_text_align(pin_field, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+    lv_obj_remove_flag(pin_field, LV_OBJ_FLAG_CLICK_FOCUSABLE);
+
+    pin_feedback = lv_label_create(card);
+    lv_label_set_text(pin_feedback, "");
+    lv_obj_set_style_text_color(pin_feedback, HomeWarning, LV_PART_MAIN);
+    lv_obj_align(pin_feedback, LV_ALIGN_TOP_MID, 0, 112);
+
+    lv_obj_t *keypad = lv_buttonmatrix_create(card);
+    lv_buttonmatrix_set_map(keypad, PinKeys);
+    lv_obj_set_size(keypad, 320, 290);
+    lv_obj_align(keypad, LV_ALIGN_TOP_MID, 0, 138);
+    lv_obj_set_style_bg_opa(keypad, LV_OPA_TRANSP, LV_PART_MAIN);
+    lv_obj_set_style_border_width(keypad, 0, LV_PART_MAIN);
+    lv_obj_set_style_text_font(keypad, &lv_font_montserrat_24, LV_PART_ITEMS);
+    lv_obj_set_style_text_color(keypad, HomeText, LV_PART_ITEMS);
+    lv_obj_add_event_cb(keypad, pin_key_event, LV_EVENT_VALUE_CHANGED, nullptr);
+
+    lv_obj_t *cancel = lv_button_create(card);
+    lv_obj_set_size(cancel, 300, 48);
+    lv_obj_align(cancel, LV_ALIGN_BOTTOM_MID, 0, -18);
+    lv_obj_set_style_radius(cancel, 12, LV_PART_MAIN);
+    lv_obj_set_style_shadow_width(cancel, 0, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(cancel, HomeGreen, LV_PART_MAIN);
+    lv_obj_t *cancel_label = lv_label_create(cancel);
+    lv_label_set_text(cancel_label, "Cancel");
+    lv_obj_set_style_text_color(cancel_label, HomeCream, LV_PART_MAIN);
+    lv_obj_set_style_text_font(cancel_label, &lv_font_montserrat_20, LV_PART_MAIN);
+    lv_obj_center(cancel_label);
+    lv_obj_add_event_cb(cancel, cancel_pin_dialog, LV_EVENT_CLICKED, nullptr);
+
+    lv_obj_add_flag(pin_overlay, LV_OBJ_FLAG_HIDDEN);
+    // Coming back to choosing a learner never shows a half-typed PIN.
+    lv_obj_add_event_cb(home, hide_pin_dialog_on_load, LV_EVENT_SCREEN_LOAD_START, nullptr);
+}
+}
+#endif
 
 extern "C" void landing_screen_init()
 {
@@ -543,6 +709,9 @@ extern "C" void landing_screen_init()
 
     create_wifi_screen();
     update_wifi_fields();
+#if !DEVELOPER_MODE
+    create_dashboard_access();
+#endif
     lv_screen_load(landing_screen);
 }
 
