@@ -47,6 +47,9 @@ struct Items {
     uint16_t worn[MaxUsers];
 };
 
+// Kept apart from Store for the same reason. Bit n: learner n may open the dashboard.
+uint16_t admins = 0;
+
 Store store{};
 Items items{};
 Preferences preferences;
@@ -57,6 +60,7 @@ uint32_t shown_version = UINT32_MAX;
 int8_t row_user[MaxUsers];
 
 lv_obj_t *creation_keyboard;
+lv_obj_t *admin_checkbox;
 lv_obj_t *list_keyboard;
 
 lv_obj_t *const *row_objects[MaxUsers] = {
@@ -112,6 +116,13 @@ void save_items()
     }
 }
 
+void save_admins()
+{
+    if (storage_ready && preferences.putUShort("admins", admins) != sizeof(admins)) {
+        Serial.println("[Users] Saving admin rights failed");
+    }
+}
+
 void load()
 {
     storage_ready = preferences.begin("users", false);
@@ -136,6 +147,7 @@ void load()
     if (preferences.getBytes("items", &items, sizeof(items)) != sizeof(items)) {
         items = Items{};
     }
+    admins = preferences.getUShort("admins", 0);
     Serial.printf("[Users] %u learner(s) loaded\n", static_cast<unsigned>(store.count));
 }
 
@@ -383,6 +395,13 @@ void on_confirm(lv_event_t *)
     items.owned[store.count] = 0;
     items.worn[store.count] = 0;
     save_items();
+    const uint16_t bit = static_cast<uint16_t>(1u << store.count);
+    if (lv_obj_has_state(admin_checkbox, LV_STATE_CHECKED)) {
+        admins |= bit;
+    } else {
+        admins &= static_cast<uint16_t>(~bit);
+    }
+    save_admins();
     store.current = store.count;
     ++store.count;
     push_to_flow();
@@ -396,6 +415,7 @@ void on_creation_load(lv_event_t *)
     for (lv_obj_t *const *choice : avatar_choices) {
         lv_obj_remove_state(*choice, LV_STATE_CHECKED);
     }
+    lv_obj_remove_state(admin_checkbox, LV_STATE_CHECKED);
     update_confirm();
     lv_obj_add_flag(creation_keyboard, LV_OBJ_FLAG_HIDDEN);
 }
@@ -450,6 +470,21 @@ lv_obj_t *create_keyboard(lv_obj_t *screen, lv_obj_t *field)
     return keyboard;
 }
 
+// Bottom left of the creation screen, in line with Cancel and Confirm.
+lv_obj_t *create_admin_checkbox(lv_obj_t *screen)
+{
+    lv_obj_t *checkbox = lv_checkbox_create(screen);
+    lv_checkbox_set_text(checkbox, "Admin (dashboard)");
+    lv_obj_set_pos(checkbox, 51, 497);
+    lv_obj_set_style_text_font(checkbox, &lv_font_montserrat_20, LV_PART_MAIN);
+    lv_obj_set_style_text_color(checkbox, Text, LV_PART_MAIN);
+    lv_obj_set_style_border_color(checkbox, Green, LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(checkbox, Cream, LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(checkbox, Green, LV_PART_INDICATOR | LV_STATE_CHECKED);
+    lv_obj_set_ext_click_area(checkbox, 10);
+    return checkbox;
+}
+
 // Learners are kept up to date with what the flows changed (coins earned, levels unlocked).
 void pull_from_flow()
 {
@@ -473,6 +508,8 @@ void users_init()
 
     lv_textarea_set_max_length(objects.user_name_input, NameSize - 1);
     lv_textarea_set_max_length(objects.user_search, NameSize - 1);
+    // Before the keyboard, so the open keyboard covers the checkbox.
+    admin_checkbox = create_admin_checkbox(objects.user_creation);
     creation_keyboard = create_keyboard(objects.user_creation, objects.user_name_input);
     list_keyboard = create_keyboard(objects.user_list_view, objects.user_search);
 
@@ -532,4 +569,9 @@ void users_set_items(uint16_t owned, uint16_t worn)
     items.owned[store.current] = owned;
     items.worn[store.current] = worn;
     save_items();
+}
+
+bool users_current_is_admin()
+{
+    return store.count && (admins & (1u << store.current));
 }

@@ -14,6 +14,7 @@
 #include "time_service.h"
 #include "wifi_service.h"
 #include "rfid.h"
+#include "users_service.h"
 
 #include <cstring>
 #include <cstdlib>
@@ -360,8 +361,9 @@ void create_wifi_screen()
 }
 
 #if !DEVELOPER_MODE
-// Without developer mode the dashboard is reached from choosing a learner: a button at the
-// bottom left asks for DASHBOARD_PIN, and the right PIN opens the dashboard.
+// Without developer mode the dashboard is reached from the learner's profile: a button next to
+// the shop button asks for DASHBOARD_PIN, and the right PIN opens the dashboard. The button is
+// only there while the selected learner is an admin.
 namespace
 {
 const lv_color_t HomeGreen = lv_color_hex(0x2F6B45);
@@ -373,6 +375,7 @@ const char *const PinKeys[] = {"1", "2", "3", "\n",
                                "7", "8", "9", "\n",
                                LV_SYMBOL_BACKSPACE, "0", LV_SYMBOL_OK, ""};
 
+lv_obj_t *dashboard_button;
 lv_obj_t *pin_overlay;
 lv_obj_t *pin_field;
 lv_obj_t *pin_feedback;
@@ -432,14 +435,16 @@ void hide_pin_dialog_on_load(lv_event_t *)
 
 void create_dashboard_access()
 {
-    lv_obj_t *home = objects.home_page;
-    if (!home) {
+    lv_obj_t *profile = objects.profile_page;
+    if (!profile) {
         return;
     }
 
-    lv_obj_t *button = lv_button_create(home);
-    lv_obj_set_pos(button, 24, 526);
-    lv_obj_set_size(button, 170, 44);
+    // In the top row, left of the shop and user selection buttons, as far from the shop
+    // button as those two are from each other.
+    lv_obj_t *button = lv_button_create(profile);
+    lv_obj_set_pos(button, 492, 100);
+    lv_obj_set_size(button, 160, 40);
     lv_obj_set_style_radius(button, 12, LV_PART_MAIN);
     lv_obj_set_style_shadow_width(button, 0, LV_PART_MAIN);
     lv_obj_set_style_bg_color(button, HomeGreen, LV_PART_MAIN);
@@ -450,9 +455,13 @@ void create_dashboard_access()
     lv_obj_set_style_text_font(button_label, &lv_font_montserrat_20, LV_PART_MAIN);
     lv_obj_center(button_label);
     lv_obj_add_event_cb(button, open_pin_dialog, LV_EVENT_CLICKED, nullptr);
+    dashboard_button = button;
+    if (!users_current_is_admin()) {
+        lv_obj_add_flag(button, LV_OBJ_FLAG_HIDDEN);
+    }
 
     // Darkens the whole screen and catches every touch outside the PIN card.
-    pin_overlay = lv_obj_create(home);
+    pin_overlay = lv_obj_create(profile);
     lv_obj_set_pos(pin_overlay, 0, 0);
     lv_obj_set_size(pin_overlay, 1024, 600);
     lv_obj_remove_flag(pin_overlay, LV_OBJ_FLAG_SCROLLABLE);
@@ -518,8 +527,8 @@ void create_dashboard_access()
     lv_obj_add_event_cb(cancel, cancel_pin_dialog, LV_EVENT_CLICKED, nullptr);
 
     lv_obj_add_flag(pin_overlay, LV_OBJ_FLAG_HIDDEN);
-    // Coming back to choosing a learner never shows a half-typed PIN.
-    lv_obj_add_event_cb(home, hide_pin_dialog_on_load, LV_EVENT_SCREEN_LOAD_START, nullptr);
+    // Coming back to the profile never shows a half-typed PIN.
+    lv_obj_add_event_cb(profile, hide_pin_dialog_on_load, LV_EVENT_SCREEN_LOAD_START, nullptr);
 }
 }
 #endif
@@ -817,8 +826,31 @@ void update_clock()
     lv_label_set_text_fmt(clock_source_label, "%s / SAST, from %s", date, from);
 }
 
+#if !DEVELOPER_MODE
+// Another learner may have been selected or created: show the button only to admins.
+void update_dashboard_access()
+{
+    if (!dashboard_button) {
+        return;
+    }
+    const bool hidden = !users_current_is_admin();
+    if (hidden == lv_obj_has_flag(dashboard_button, LV_OBJ_FLAG_HIDDEN)) {
+        return;
+    }
+    if (hidden) {
+        lv_obj_add_flag(dashboard_button, LV_OBJ_FLAG_HIDDEN);
+        close_pin_dialog();
+    } else {
+        lv_obj_remove_flag(dashboard_button, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+#endif
+
 extern "C" void landing_screen_tick()
 {
+#if !DEVELOPER_MODE
+    update_dashboard_access();
+#endif
     update_temperature();
     update_clock();
     update_rfid();

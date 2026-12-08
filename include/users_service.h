@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <stdbool.h>
 
 /** Load the saved learners, show the selected one on every screen and hook up the learner widgets. Call after ui_init() and screen_backgrounds_init(), before the first ui_tick(). */
 void users_init();
@@ -13,3 +14,5 @@ uint16_t users_owned_items();
 uint16_t users_worn_items();
 /** Store the selected learner's shop items and save them. */
 void users_set_items(uint16_t owned, uint16_t worn);
+/** Whether the selected learner was created with admin rights: only they see the dashboard button. */
+bool users_current_is_admin();
