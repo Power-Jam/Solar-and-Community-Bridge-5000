@@ -10,7 +10,7 @@
 // Backlight brightness in percent: normal use, and after BLIGHT_DIM_AFTER_MS without a touch.
 #define BLIGHT_ACTIVE_PERCENT 100
 #define BLIGHT_DIM_PERCENT 80
-#define BLIGHT_DIM_AFTER_MS 60000
+#define BLIGHT_DIM_AFTER_MS 600000
 
 #define TOUCH_GPIO_RST 40
 #define TOUCH_GPIO_INT 42
