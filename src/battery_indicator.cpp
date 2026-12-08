@@ -5,7 +5,7 @@
 
 #include <lvgl.h>
 
-// The nav bar pictures (sd/assets/nav-bar*.jpg) have an empty light-green pill where the battery
+// The nav bar picture sd/assets/nav/battery.jpg is an empty light-green pill where the battery
 // goes; the transparent battery buttons from EEZ lie exactly on it (80 x 40). This draws an
 // outlined battery that fills with the charge, and the percentage next to it, in each button.
 namespace

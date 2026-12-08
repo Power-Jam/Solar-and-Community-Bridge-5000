@@ -16,11 +16,23 @@ struct Background {
     const char *path;
 };
 
-// JPGs have no transparency, so each level has its own crop that includes the road behind it.
+// Transparent layers, so every level shares them and the road shows through around the oval
+// (made by tools/make_level_layers.py).
 #define LEVEL_POINT_IMAGES(n)                                                       \
-    {&objects.level_point_##n##__level_image, "S:/assets/level-" #n ".jpg"},         \
-    {&objects.level_point_##n##__level_done_image, "S:/assets/level-" #n "-done.jpg"}, \
-    {&objects.level_point_##n##__level_ongoing_image, "S:/assets/level-" #n "-ongoing.jpg"}
+    {&objects.level_point_##n##__level_image, "S:/assets/level.lay"},                \
+    {&objects.level_point_##n##__level_done_image, "S:/assets/level-done.lay"},      \
+    {&objects.level_point_##n##__level_ongoing_image, "S:/assets/level-ongoing.lay"}
+
+// The nav bar itself and its title are drawn by EEZ; only the buttons are pictures, the same on
+// every screen (the NavBar shows the ones its layout needs).
+#define NAV_BAR_IMAGES(screen)                                                                   \
+    {&objects.nav_bar_##screen##__back_image, "S:/assets/nav/back.jpg"},                         \
+    {&objects.nav_bar_##screen##__user_selection_image, "S:/assets/nav/user-selection.jpg"},     \
+    {&objects.nav_bar_##screen##__battery_image, "S:/assets/nav/battery.jpg"},                   \
+    {&objects.nav_bar_##screen##__battery_image_no_coins, "S:/assets/nav/battery.jpg"},          \
+    {&objects.nav_bar_##screen##__help_image, "S:/assets/nav/help.jpg"},                         \
+    {&objects.nav_bar_##screen##__help_image_no_coins, "S:/assets/nav/help.jpg"},                \
+    {&objects.nav_bar_##screen##__coins_image, "S:/assets/nav/coins.jpg"}
 
 #define USER_ROW_ARROW(n) {&objects.user_row_##n##_arrow, "S:/assets/arrow-row.jpg"}
 
@@ -52,13 +64,12 @@ const Background backgrounds[] = {
     {&objects.tutorial_energy_overview_background, "S:/assets/tutorial/energy-overview-background.jpg"},
     {&objects.tutorial_shop_background, "S:/assets/tutorial/shop-background.jpg"},
     {&objects.tutorial_level_background, "S:/assets/tutorial/level-background.jpg"},
-    // One nav bar per screen that has one; the title is part of the image.
-    {&objects.nav_bar_chapters__nav_bar, "S:/assets/nav-bar-chapters.jpg"},
-    {&objects.nav_bar_roadmap__nav_bar, "S:/assets/nav-bar.jpg"},
-    {&objects.nav_bar_level__nav_bar, "S:/assets/nav-bar.jpg"},
-    {&objects.nav_bar_profile__nav_bar, "S:/assets/nav-bar-profile.jpg"},
-    {&objects.nav_bar_shop__nav_bar, "S:/assets/nav-bar-shop.jpg"},
-    {&objects.nav_bar_ai_forecast__nav_bar, "S:/assets/nav-bar-ai-forecast.jpg"},
+    NAV_BAR_IMAGES(chapters),
+    NAV_BAR_IMAGES(roadmap),
+    NAV_BAR_IMAGES(level),
+    NAV_BAR_IMAGES(profile),
+    NAV_BAR_IMAGES(shop),
+    NAV_BAR_IMAGES(ai_forecast),
     LEVEL_POINT_IMAGES(1),
     LEVEL_POINT_IMAGES(2),
     LEVEL_POINT_IMAGES(3),
