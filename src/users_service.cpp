@@ -43,11 +43,18 @@ struct Store {
 
 // Kept apart from Store so learners saved before the shop existed still load.
 struct Items {
-    uint16_t owned[MaxUsers];  // bit n: shop item n + 1
+    uint32_t owned[MaxUsers];  // bit n: the shop item with id n + 1 (see items.csv)
+    uint32_t worn[MaxUsers];
+};
+// How Items was saved while the shop had 12 fixed items; their ids are 1 to 12, so the bits match.
+struct OldItems {
+    uint16_t owned[MaxUsers];
     uint16_t worn[MaxUsers];
 };
+constexpr const char *ItemsKey = "items32";
+constexpr const char *OldItemsKey = "items";
 
-// Kept apart from Store for the same reason. Bit n: learner n may open the dashboard.
+// Kept apart from Store for the same reason. Bit n: learner n may open the dashboards.
 uint16_t admins = 0;
 
 Store store{};
@@ -111,7 +118,7 @@ void save()
 
 void save_items()
 {
-    if (storage_ready && preferences.putBytes("items", &items, sizeof(items)) != sizeof(items)) {
+    if (storage_ready && preferences.putBytes(ItemsKey, &items, sizeof(items)) != sizeof(items)) {
         Serial.println("[Users] Saving shop items failed");
     }
 }
@@ -144,8 +151,17 @@ void load()
         }
     }
     store.version = StoreVersion;
-    if (preferences.getBytes("items", &items, sizeof(items)) != sizeof(items)) {
+    if (preferences.getBytes(ItemsKey, &items, sizeof(items)) != sizeof(items)) {
         items = Items{};
+        OldItems old{};
+        if (preferences.getBytes(OldItemsKey, &old, sizeof(old)) == sizeof(old)) {
+            for (size_t i = 0; i < MaxUsers; ++i) {
+                items.owned[i] = old.owned[i];
+                items.worn[i] = old.worn[i];
+            }
+            save_items();
+            preferences.remove(OldItemsKey);
+        }
     }
     admins = preferences.getUShort("admins", 0);
     Serial.printf("[Users] %u learner(s) loaded\n", static_cast<unsigned>(store.count));
@@ -474,7 +490,7 @@ lv_obj_t *create_keyboard(lv_obj_t *screen, lv_obj_t *field)
 lv_obj_t *create_admin_checkbox(lv_obj_t *screen)
 {
     lv_obj_t *checkbox = lv_checkbox_create(screen);
-    lv_checkbox_set_text(checkbox, "Admin (dashboard)");
+    lv_checkbox_set_text(checkbox, "Admin (dashboards)");
     lv_obj_set_pos(checkbox, 51, 497);
     lv_obj_set_style_text_font(checkbox, &lv_font_montserrat_20, LV_PART_MAIN);
     lv_obj_set_style_text_color(checkbox, Text, LV_PART_MAIN);
@@ -551,17 +567,30 @@ uint8_t users_current_avatar()
     return store.count ? store.users[store.current].avatar : 0;
 }
 
-uint16_t users_owned_items()
+uint32_t users_owned_items()
 {
     return store.count ? items.owned[store.current] : 0;
 }
 
-uint16_t users_worn_items()
+uint32_t users_worn_items()
 {
     return store.count ? items.worn[store.current] : 0;
 }
 
-void users_set_items(uint16_t owned, uint16_t worn)
+void users_forget_item(uint8_t id)
+{
+    if (id < 1 || id > 32) {
+        return;
+    }
+    const uint32_t bit = 1u << (id - 1);
+    for (size_t i = 0; i < MaxUsers; ++i) {
+        items.owned[i] &= ~bit;
+        items.worn[i] &= ~bit;
+    }
+    save_items();
+}
+
+void users_set_items(uint32_t owned, uint32_t worn)
 {
     if (!store.count) {
         return;

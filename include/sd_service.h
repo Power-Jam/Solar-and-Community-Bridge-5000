@@ -42,7 +42,8 @@ bool sd_service_read_status(char *destination, size_t capacity);
  * layers ("LAY1", little-endian uint16 x, y, width, height, RGB565 pixels, then alpha bytes).
  * Paths must stay valid. Call before sd_service_start(). */
 void sd_service_set_backgrounds(const char *const *paths, size_t count);
-/** The next decoded file, with index into the registered paths. The caller owns image.pixels. */
+/** The next decoded file, with index into the registered paths; indexes from the registered count
+ * on are the shop items' pictures, in the order of shop_catalog()->files. The caller owns image.pixels. */
 bool sd_service_take_background(SdBackground *background);
 /** How many of the registered files have been tried so far (loaded or failed), out of how many.
  * Returns true once the last load after a mount attempt has finished, also when the mount failed. */

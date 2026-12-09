@@ -15,6 +15,7 @@
 #include "wifi_service.h"
 #include "rfid.h"
 #include "users_service.h"
+#include "shop_dashboard.h"
 
 #include <cstring>
 #include <cstdlib>
@@ -361,9 +362,10 @@ void create_wifi_screen()
 }
 
 #if !DEVELOPER_MODE
-// Without developer mode the dashboard is reached from the learner's profile: a button next to
-// the shop button asks for DASHBOARD_PIN, and the right PIN opens the dashboard. The button is
-// only there while the selected learner is an admin.
+// Without developer mode the dashboards are reached from the app screens: a Dashboard button on
+// the learner's profile opens the device dashboard (sensors, WiFi, LoRa), and a Dashboard button
+// on the shop page opens the shop dashboard (item prices). Both ask for DASHBOARD_PIN first, and
+// both are only there while the selected learner is an admin.
 namespace
 {
 const lv_color_t HomeGreen = lv_color_hex(0x2F6B45);
@@ -375,7 +377,10 @@ const char *const PinKeys[] = {"1", "2", "3", "\n",
                                "7", "8", "9", "\n",
                                LV_SYMBOL_BACKSPACE, "0", LV_SYMBOL_OK, ""};
 
-lv_obj_t *dashboard_button;
+enum class PinTarget : uintptr_t { Device, Shop };
+
+lv_obj_t *dashboard_buttons[2];
+PinTarget pin_target = PinTarget::Device;
 lv_obj_t *pin_overlay;
 lv_obj_t *pin_field;
 lv_obj_t *pin_feedback;
@@ -391,8 +396,12 @@ void check_pin()
 {
     if (std::strcmp(lv_textarea_get_text(pin_field), DASHBOARD_PIN) == 0) {
         close_pin_dialog();
-        current_screen = Screen::Dashboard;
-        lv_screen_load(landing_screen);
+        if (pin_target == PinTarget::Shop) {
+            shop_dashboard_open();
+        } else {
+            current_screen = Screen::Dashboard;
+            lv_screen_load(landing_screen);
+        }
     } else {
         lv_textarea_set_text(pin_field, "");
         lv_label_set_text(pin_feedback, "Wrong PIN, try again");
@@ -416,9 +425,10 @@ void pin_key_event(lv_event_t *event)
     }
 }
 
-void open_pin_dialog(lv_event_t *)
+void open_pin_dialog(lv_event_t *event)
 {
     close_pin_dialog();
+    pin_target = static_cast<PinTarget>(reinterpret_cast<uintptr_t>(lv_event_get_user_data(event)));
     lv_obj_remove_flag(pin_overlay, LV_OBJ_FLAG_HIDDEN);
     lv_obj_move_foreground(pin_overlay);
 }
@@ -435,33 +445,48 @@ void hide_pin_dialog_on_load(lv_event_t *)
 
 void create_dashboard_access()
 {
-    lv_obj_t *profile = objects.profile_page;
-    if (!profile) {
+    if (!objects.profile_page || !objects.shop_page) {
         return;
     }
 
-    // In the top row, left of the shop and user selection buttons, as far from the shop
-    // button as those two are from each other.
-    lv_obj_t *button = lv_button_create(profile);
-    lv_obj_set_pos(button, 492, 100);
-    lv_obj_set_size(button, 160, 40);
-    lv_obj_set_style_radius(button, 12, LV_PART_MAIN);
-    lv_obj_set_style_shadow_width(button, 0, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(button, HomeGreen, LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(button, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_t *button_label = lv_label_create(button);
-    lv_label_set_text(button_label, LV_SYMBOL_SETTINGS "  Dashboard");
-    lv_obj_set_style_text_color(button_label, HomeCream, LV_PART_MAIN);
-    lv_obj_set_style_text_font(button_label, &lv_font_montserrat_20, LV_PART_MAIN);
-    lv_obj_center(button_label);
-    lv_obj_add_event_cb(button, open_pin_dialog, LV_EVENT_CLICKED, nullptr);
-    dashboard_button = button;
-    if (!users_current_is_admin()) {
-        lv_obj_add_flag(button, LV_OBJ_FLAG_HIDDEN);
+    struct DashboardButton {
+        lv_obj_t *page;
+        int32_t x;
+        PinTarget target;
+    };
+    const DashboardButton buttons[2] = {
+        // Profile: in the top row, left of the shop and user selection buttons, as far from the
+        // shop button as those two are from each other.
+        {objects.profile_page, 492, PinTarget::Device},
+        // Shop: right of the title, in line with the right edge of the item cards.
+        {objects.shop_page, 748, PinTarget::Shop},
+    };
+    for (size_t i = 0; i < 2; ++i) {
+        lv_obj_t *button = lv_button_create(buttons[i].page);
+        lv_obj_set_pos(button, buttons[i].x, 100);
+        lv_obj_set_size(button, 160, 40);
+        lv_obj_set_style_radius(button, 12, LV_PART_MAIN);
+        lv_obj_set_style_shadow_width(button, 0, LV_PART_MAIN);
+        lv_obj_set_style_bg_color(button, HomeGreen, LV_PART_MAIN);
+        lv_obj_set_style_bg_opa(button, LV_OPA_COVER, LV_PART_MAIN);
+        lv_obj_t *button_label = lv_label_create(button);
+        lv_label_set_text(button_label, LV_SYMBOL_SETTINGS "  Dashboard");
+        lv_obj_set_style_text_color(button_label, HomeCream, LV_PART_MAIN);
+        lv_obj_set_style_text_font(button_label, &lv_font_montserrat_20, LV_PART_MAIN);
+        lv_obj_center(button_label);
+        lv_obj_add_event_cb(button, open_pin_dialog, LV_EVENT_CLICKED,
+                            reinterpret_cast<void *>(static_cast<uintptr_t>(buttons[i].target)));
+        dashboard_buttons[i] = button;
+        if (!users_current_is_admin()) {
+            lv_obj_add_flag(button, LV_OBJ_FLAG_HIDDEN);
+        }
     }
+    // Under the shop's Buy & wear popup, which covers the whole page while it is open.
+    lv_obj_move_to_index(dashboard_buttons[1], lv_obj_get_index(objects.shop_overlay));
 
-    // Darkens the whole screen and catches every touch outside the PIN card.
-    pin_overlay = lv_obj_create(profile);
+    // Darkens the whole screen and catches every touch outside the PIN card. On the top layer,
+    // so the same dialog serves the profile and the shop page.
+    pin_overlay = lv_obj_create(lv_layer_top());
     lv_obj_set_pos(pin_overlay, 0, 0);
     lv_obj_set_size(pin_overlay, 1024, 600);
     lv_obj_remove_flag(pin_overlay, LV_OBJ_FLAG_SCROLLABLE);
@@ -527,8 +552,10 @@ void create_dashboard_access()
     lv_obj_add_event_cb(cancel, cancel_pin_dialog, LV_EVENT_CLICKED, nullptr);
 
     lv_obj_add_flag(pin_overlay, LV_OBJ_FLAG_HIDDEN);
-    // Coming back to the profile never shows a half-typed PIN.
-    lv_obj_add_event_cb(profile, hide_pin_dialog_on_load, LV_EVENT_SCREEN_LOAD_START, nullptr);
+    // Coming back to either page never shows a half-typed PIN.
+    for (const DashboardButton &button : buttons) {
+        lv_obj_add_event_cb(button.page, hide_pin_dialog_on_load, LV_EVENT_SCREEN_LOAD_START, nullptr);
+    }
 }
 }
 #endif
@@ -827,21 +854,25 @@ void update_clock()
 }
 
 #if !DEVELOPER_MODE
-// Another learner may have been selected or created: show the button only to admins.
+// Another learner may have been selected or created: show the buttons only to admins.
 void update_dashboard_access()
 {
-    if (!dashboard_button) {
+    if (!dashboard_buttons[0]) {
         return;
     }
     const bool hidden = !users_current_is_admin();
-    if (hidden == lv_obj_has_flag(dashboard_button, LV_OBJ_FLAG_HIDDEN)) {
+    if (hidden == lv_obj_has_flag(dashboard_buttons[0], LV_OBJ_FLAG_HIDDEN)) {
         return;
     }
+    for (lv_obj_t *button : dashboard_buttons) {
+        if (hidden) {
+            lv_obj_add_flag(button, LV_OBJ_FLAG_HIDDEN);
+        } else {
+            lv_obj_remove_flag(button, LV_OBJ_FLAG_HIDDEN);
+        }
+    }
     if (hidden) {
-        lv_obj_add_flag(dashboard_button, LV_OBJ_FLAG_HIDDEN);
         close_pin_dialog();
-    } else {
-        lv_obj_remove_flag(dashboard_button, LV_OBJ_FLAG_HIDDEN);
     }
 }
 #endif

@@ -3,8 +3,8 @@
 #include "screens.h"
 
 // Set in platformio.ini: 1 = after loading, show the dashboard; 0 = go straight to the app
-// screens, with a button on an admin learner's profile that opens the dashboard after
-// DASHBOARD_PIN is entered.
+// screens; for an admin learner, a Dashboard button on the profile opens the device dashboard and
+// one on the shop page opens the shop dashboard (item prices), after DASHBOARD_PIN is entered.
 #ifndef DEVELOPER_MODE
 #define DEVELOPER_MODE 1
 #endif

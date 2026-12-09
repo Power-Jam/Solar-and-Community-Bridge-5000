@@ -3,6 +3,7 @@
 #include "eez-flow.h"
 #include "screens.h"
 #include "sd_service.h"
+#include "shop_catalog.h"
 #include "splash_screen.h"
 
 #include <cstdlib>
@@ -44,10 +45,6 @@ struct Background {
     "S:/assets/figure/base-" #n ".lay", "S:/assets/figure/hair-back-" #n ".lay",          \
     "S:/assets/figure/hair-back-" #n "-hat.lay", "S:/assets/figure/hair-front-" #n ".lay", \
     "S:/assets/figure/hair-front-" #n "-hat.lay"
-#define FIGURE_ITEM_FILE(name) "S:/assets/figure/item-" #name ".lay"
-
-#define SHOP_ITEM_FILE(n) "S:/assets/shop/item-" #n ".jpg", "S:/assets/shop/item-" #n "-outfit.jpg"
-
 // "S:" is LV_FS_POSIX_LETTER; LVGL resolves these paths under LV_FS_POSIX_PATH (/sdcard).
 // Files load in this order, so what the user sees first belongs at the top.
 const Background backgrounds[] = {
@@ -99,25 +96,20 @@ const Background backgrounds[] = {
 const char *const preloaded[] = {
     AVATAR_FILES(1), AVATAR_FILES(2), AVATAR_FILES(3), AVATAR_FILES(4), AVATAR_FILES(5),
     AVATAR_FILES(6), AVATAR_FILES(7), AVATAR_FILES(8), AVATAR_FILES(9),
-    // Shop popup and profile outfit: shop_service picks the items.
-    SHOP_ITEM_FILE(1), SHOP_ITEM_FILE(2), SHOP_ITEM_FILE(3), SHOP_ITEM_FILE(4),
-    SHOP_ITEM_FILE(5), SHOP_ITEM_FILE(6), SHOP_ITEM_FILE(7), SHOP_ITEM_FILE(8),
-    SHOP_ITEM_FILE(9), SHOP_ITEM_FILE(10), SHOP_ITEM_FILE(11), SHOP_ITEM_FILE(12),
+    // Shop popup and profile outfit; the items' own pictures come from the shop catalog.
     "S:/assets/shop/icon-buy.jpg", "S:/assets/shop/icon-wear.jpg", "S:/assets/shop/outfit-empty.jpg",
     FIGURE_AVATAR_FILES(1), FIGURE_AVATAR_FILES(2), FIGURE_AVATAR_FILES(3), FIGURE_AVATAR_FILES(4),
     FIGURE_AVATAR_FILES(5), FIGURE_AVATAR_FILES(6), FIGURE_AVATAR_FILES(7), FIGURE_AVATAR_FILES(8),
     FIGURE_AVATAR_FILES(9),
-    FIGURE_ITEM_FILE(1), FIGURE_ITEM_FILE(2), FIGURE_ITEM_FILE(3), FIGURE_ITEM_FILE(4),
-    FIGURE_ITEM_FILE(5), FIGURE_ITEM_FILE(6), FIGURE_ITEM_FILE(7), FIGURE_ITEM_FILE(8),
-    FIGURE_ITEM_FILE(9), FIGURE_ITEM_FILE(10), FIGURE_ITEM_FILE(11), FIGURE_ITEM_FILE(12),
-    FIGURE_ITEM_FILE(10-seated), FIGURE_ITEM_FILE(11-seated), FIGURE_ITEM_FILE(12-seated),
-    FIGURE_ITEM_FILE(5-back), "S:/assets/figure/shoes-default.lay", "S:/assets/figure/shoes-default-seated.lay",
+    "S:/assets/figure/shoes-default.lay", "S:/assets/figure/shoes-default-seated.lay",
     "S:/assets/lesson1/keep-up.lay",
 };
 
 // +1 for the splash screen logo.
-constexpr size_t MaxFiles =
+constexpr size_t RegisteredFiles =
     1 + sizeof(backgrounds) / sizeof(backgrounds[0]) + sizeof(preloaded) / sizeof(preloaded[0]);
+// The shop items' pictures follow the registered files, numbered as the SD service loads them.
+constexpr size_t MaxFiles = RegisteredFiles + ShopMaxFiles;
 
 struct LoadedFile {
     const char *path;
@@ -129,8 +121,10 @@ struct LoadedFile {
 
 // One entry per distinct file: widgets showing the same file share its pixels.
 LoadedFile files[MaxFiles];
-const char *file_paths[MaxFiles];
+const char *file_paths[RegisteredFiles];
 size_t file_count = 0;
+size_t registered_count = 0;
+bool catalog_added = false;
 uint32_t loaded_version = 0;
 
 LoadedFile *find_file(const char *path)
@@ -168,8 +162,29 @@ void add_file(const char *path)
     }
 }
 
+// Adds the shop items' pictures, without merging duplicates, so their numbers match the SD
+// service's. Their paths live in the catalog, which is never freed.
+void add_catalog_files()
+{
+    const ShopCatalog *catalog = shop_catalog();
+    if (catalog_added || !catalog) {
+        return;
+    }
+    for (size_t i = 0; i < catalog->file_count; ++i) {
+        files[registered_count + i].path = catalog->files[i];
+    }
+    file_count = registered_count + catalog->file_count;
+    catalog_added = true;
+}
+
 void apply_loaded_file(const SdBackground &loaded)
 {
+    // The catalog is published before its pictures are queued.
+    add_catalog_files();
+    if (loaded.index >= file_count) {
+        free(loaded.image.pixels);
+        return;
+    }
     LoadedFile &file = files[loaded.index];
     uint16_t *old_pixels = file.pixels;
 
@@ -214,6 +229,7 @@ void screen_backgrounds_init()
     for (const char *path : preloaded) {
         add_file(path);
     }
+    registered_count = file_count;
     sd_service_set_backgrounds(file_paths, file_count);
 }
 
@@ -234,6 +250,16 @@ const void *screen_backgrounds_layer(const char *path, int16_t *x, int16_t *y)
     return &file->descriptor;
 }
 
+void screen_backgrounds_forget(const char *path)
+{
+    LoadedFile *file = find_file(path);
+    if (file && file->pixels) {
+        free(file->pixels);
+        file->pixels = nullptr;
+        ++loaded_version;
+    }
+}
+
 uint32_t screen_backgrounds_version()
 {
     return loaded_version;
@@ -241,6 +267,7 @@ uint32_t screen_backgrounds_version()
 
 void screen_backgrounds_tick()
 {
+    add_catalog_files();
     SdBackground loaded;
     while (sd_service_take_background(&loaded)) {
         apply_loaded_file(loaded);
