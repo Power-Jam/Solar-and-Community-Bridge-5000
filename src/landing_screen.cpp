@@ -452,19 +452,20 @@ void create_dashboard_access()
     struct DashboardButton {
         lv_obj_t *page;
         int32_t x;
+        int32_t width;
         PinTarget target;
     };
     const DashboardButton buttons[2] = {
-        // Profile: in the top row, left of the shop and user selection buttons, as far from the
-        // shop button as those two are from each other.
-        {objects.profile_page, 492, PinTarget::Device},
-        // Shop: right of the title, in line with the right edge of the item cards.
-        {objects.shop_page, 748, PinTarget::Shop},
+        // Profile: in the top row, left of the two shop buttons, as far from them as they are from
+        // each other.
+        {objects.profile_page, 324, 150, PinTarget::Device},
+        // Shop: right of the title, in line with the right edge of the product cards.
+        {objects.shop_page, 816, 160, PinTarget::Shop},
     };
     for (size_t i = 0; i < 2; ++i) {
         lv_obj_t *button = lv_button_create(buttons[i].page);
         lv_obj_set_pos(button, buttons[i].x, 100);
-        lv_obj_set_size(button, 160, 40);
+        lv_obj_set_size(button, buttons[i].width, 40);
         lv_obj_set_style_radius(button, 12, LV_PART_MAIN);
         lv_obj_set_style_shadow_width(button, 0, LV_PART_MAIN);
         lv_obj_set_style_bg_color(button, HomeGreen, LV_PART_MAIN);
@@ -481,7 +482,11 @@ void create_dashboard_access()
             lv_obj_add_flag(button, LV_OBJ_FLAG_HIDDEN);
         }
     }
-    // Under the shop's Buy & wear popup, which covers the whole page while it is open.
+    // The learner's name stops before the profile's Dashboard button; a longer one ends in "...".
+    lv_obj_set_width(objects.profile_name, 324 - 16 - lv_obj_get_x(objects.profile_name));
+    lv_label_set_long_mode(objects.profile_name, LV_LABEL_LONG_DOT);
+
+    // Under the shop's product popup, which covers the whole page while it is open.
     lv_obj_move_to_index(dashboard_buttons[1], lv_obj_get_index(objects.shop_overlay));
 
     // Darkens the whole screen and catches every touch outside the PIN card. On the top layer,

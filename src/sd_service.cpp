@@ -3,7 +3,7 @@
 #include "audio_service.h"
 #include "board_config.h"
 #include "asset_storage.h"
-#include "shop_catalog.h"
+#include "craft_store.h"
 
 #include <Arduino.h>
 #include <JPEGDEC.h>
@@ -242,11 +242,11 @@ void load_audio()
                       : "WAV unavailable / expected 48 kHz stereo PCM in /audio");
 }
 
-// The registered files, then the shop items' pictures (numbered after them), as card paths.
+// The registered files, then the craft products' photos (numbered after them), as card paths.
 size_t file_total()
 {
-    const ShopCatalog *catalog = shop_catalog();
-    return background_count + (catalog ? catalog->file_count : 0);
+    const CraftStore *store = craft_store();
+    return background_count + (store ? store->file_count : 0);
 }
 
 const char *file_path(size_t index)
@@ -255,7 +255,7 @@ const char *file_path(size_t index)
         return background_paths[index];
     }
     // Without the "S:" drive letter, like the registered paths.
-    return shop_catalog()->files[index - background_count] + 2;
+    return craft_store()->files[index - background_count] + 2;
 }
 
 void load_backgrounds()
@@ -312,8 +312,8 @@ void media_task(void *)
             } else {
                 publish_status(ASSETS_ON_SD_CARD ? "SD ready / loading pictures" : "Flash ready / loading pictures");
                 // Once: the LVGL task keeps using the first list it saw, and its picture numbers.
-                if (!shop_catalog()) {
-                    shop_catalog_publish(shop_catalog_read());
+                if (!craft_store()) {
+                    craft_store_publish(craft_store_read());
                 }
                 load_backgrounds();
                 load_finished = true;

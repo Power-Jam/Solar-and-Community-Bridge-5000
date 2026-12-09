@@ -26,7 +26,8 @@ enum ScreensEnum {
     SCREEN_ID_TUTORIAL_ENERGY_OVERVIEW = 13,
     SCREEN_ID_TUTORIAL_SHOP = 14,
     SCREEN_ID_TUTORIAL_LEVEL = 15,
-    _SCREEN_ID_LAST = 15
+    SCREEN_ID_AVATAR_SHOP_PAGE = 16,
+    _SCREEN_ID_LAST = 16
 };
 
 typedef struct _objects_t {
@@ -45,6 +46,7 @@ typedef struct _objects_t {
     lv_obj_t *tutorial_energy_overview;
     lv_obj_t *tutorial_shop;
     lv_obj_t *tutorial_level;
+    lv_obj_t *avatar_shop_page;
     lv_obj_t *nav_bar_chapters;
     lv_obj_t *nav_bar_chapters__obj0;
     lv_obj_t *nav_bar_chapters__title;
@@ -244,6 +246,75 @@ typedef struct _objects_t {
     lv_obj_t *nav_bar_ai_forecast__help_button_no_coins;
     lv_obj_t *nav_bar_ai_forecast__avatar_button_no_coins;
     lv_obj_t *nav_bar_ai_forecast__avatar_image_no_coins;
+    lv_obj_t *nav_bar_avatar_shop;
+    lv_obj_t *nav_bar_avatar_shop__obj0;
+    lv_obj_t *nav_bar_avatar_shop__title;
+    lv_obj_t *nav_bar_avatar_shop__back_image;
+    lv_obj_t *nav_bar_avatar_shop__user_selection_image;
+    lv_obj_t *nav_bar_avatar_shop__battery_image;
+    lv_obj_t *nav_bar_avatar_shop__help_image;
+    lv_obj_t *nav_bar_avatar_shop__coins_image;
+    lv_obj_t *nav_bar_avatar_shop__battery_image_no_coins;
+    lv_obj_t *nav_bar_avatar_shop__help_image_no_coins;
+    lv_obj_t *nav_bar_avatar_shop__back_button;
+    lv_obj_t *nav_bar_avatar_shop__battery_button;
+    lv_obj_t *nav_bar_avatar_shop__help_button;
+    lv_obj_t *nav_bar_avatar_shop__avatar_button;
+    lv_obj_t *nav_bar_avatar_shop__avatar_image;
+    lv_obj_t *nav_bar_avatar_shop__coins_button;
+    lv_obj_t *nav_bar_avatar_shop__obj1;
+    lv_obj_t *nav_bar_avatar_shop__battery_button_no_coins;
+    lv_obj_t *nav_bar_avatar_shop__help_button_no_coins;
+    lv_obj_t *nav_bar_avatar_shop__avatar_button_no_coins;
+    lv_obj_t *nav_bar_avatar_shop__avatar_image_no_coins;
+    lv_obj_t *avatar_shop_item_1;
+    lv_obj_t *avatar_shop_item_1__card;
+    lv_obj_t *avatar_shop_item_1__owned_badge;
+    lv_obj_t *avatar_shop_item_1__owned_label;
+    lv_obj_t *avatar_shop_item_2;
+    lv_obj_t *avatar_shop_item_2__card;
+    lv_obj_t *avatar_shop_item_2__owned_badge;
+    lv_obj_t *avatar_shop_item_2__owned_label;
+    lv_obj_t *avatar_shop_item_3;
+    lv_obj_t *avatar_shop_item_3__card;
+    lv_obj_t *avatar_shop_item_3__owned_badge;
+    lv_obj_t *avatar_shop_item_3__owned_label;
+    lv_obj_t *avatar_shop_item_4;
+    lv_obj_t *avatar_shop_item_4__card;
+    lv_obj_t *avatar_shop_item_4__owned_badge;
+    lv_obj_t *avatar_shop_item_4__owned_label;
+    lv_obj_t *avatar_shop_item_5;
+    lv_obj_t *avatar_shop_item_5__card;
+    lv_obj_t *avatar_shop_item_5__owned_badge;
+    lv_obj_t *avatar_shop_item_5__owned_label;
+    lv_obj_t *avatar_shop_item_6;
+    lv_obj_t *avatar_shop_item_6__card;
+    lv_obj_t *avatar_shop_item_6__owned_badge;
+    lv_obj_t *avatar_shop_item_6__owned_label;
+    lv_obj_t *avatar_shop_item_7;
+    lv_obj_t *avatar_shop_item_7__card;
+    lv_obj_t *avatar_shop_item_7__owned_badge;
+    lv_obj_t *avatar_shop_item_7__owned_label;
+    lv_obj_t *avatar_shop_item_8;
+    lv_obj_t *avatar_shop_item_8__card;
+    lv_obj_t *avatar_shop_item_8__owned_badge;
+    lv_obj_t *avatar_shop_item_8__owned_label;
+    lv_obj_t *avatar_shop_item_9;
+    lv_obj_t *avatar_shop_item_9__card;
+    lv_obj_t *avatar_shop_item_9__owned_badge;
+    lv_obj_t *avatar_shop_item_9__owned_label;
+    lv_obj_t *avatar_shop_item_10;
+    lv_obj_t *avatar_shop_item_10__card;
+    lv_obj_t *avatar_shop_item_10__owned_badge;
+    lv_obj_t *avatar_shop_item_10__owned_label;
+    lv_obj_t *avatar_shop_item_11;
+    lv_obj_t *avatar_shop_item_11__card;
+    lv_obj_t *avatar_shop_item_11__owned_badge;
+    lv_obj_t *avatar_shop_item_11__owned_label;
+    lv_obj_t *avatar_shop_item_12;
+    lv_obj_t *avatar_shop_item_12__card;
+    lv_obj_t *avatar_shop_item_12__owned_badge;
+    lv_obj_t *avatar_shop_item_12__owned_label;
     lv_obj_t *homepage_background;
     lv_obj_t *btn_start;
     lv_obj_t *btn_tutorial;
@@ -445,6 +516,7 @@ typedef struct _objects_t {
     lv_obj_t *obj10;
     lv_obj_t *profile_background;
     lv_obj_t *shop_button;
+    lv_obj_t *avatar_shop_button;
     lv_obj_t *user_selection;
     lv_obj_t *profile_name;
     lv_obj_t *profile_figure;
@@ -462,17 +534,10 @@ typedef struct _objects_t {
     lv_obj_t *outfit_label_6;
     lv_obj_t *shop_background;
     lv_obj_t *shop_grid;
-    lv_obj_t *shop_figure;
     lv_obj_t *shop_overlay;
     lv_obj_t *overlay_buy_wear;
     lv_obj_t *overlay_item;
-    lv_obj_t *overlay_action;
-    lv_obj_t *overlay_action_icon;
-    lv_obj_t *overlay_action_title;
-    lv_obj_t *overlay_action_detail;
     lv_obj_t *close_button;
-    lv_obj_t *overlay_balance;
-    lv_obj_t *overlay_price;
     lv_obj_t *obj11;
     lv_obj_t *obj12;
     lv_obj_t *obj13;
@@ -508,6 +573,18 @@ typedef struct _objects_t {
     lv_obj_t *tutorial_level_background;
     lv_obj_t *tutorial_level_gif;
     lv_obj_t *tutorial_level_next;
+    lv_obj_t *avatar_shop_background;
+    lv_obj_t *avatar_shop_figure;
+    lv_obj_t *avatar_shop_overlay;
+    lv_obj_t *avatar_overlay_buy_wear;
+    lv_obj_t *avatar_overlay_item;
+    lv_obj_t *avatar_overlay_action;
+    lv_obj_t *avatar_overlay_action_icon;
+    lv_obj_t *avatar_overlay_action_title;
+    lv_obj_t *avatar_overlay_action_detail;
+    lv_obj_t *avatar_close_button;
+    lv_obj_t *avatar_overlay_balance;
+    lv_obj_t *avatar_overlay_price;
 } objects_t;
 
 extern objects_t objects;
@@ -572,6 +649,10 @@ void create_screen_tutorial_level();
 void delete_screen_tutorial_level();
 void tick_screen_tutorial_level();
 
+void create_screen_avatar_shop_page();
+void delete_screen_avatar_shop_page();
+void tick_screen_avatar_shop_page();
+
 void create_user_widget_nav_bar(lv_obj_t *parent_obj, void *flowState, int startWidgetIndex);
 void tick_user_widget_nav_bar(void *flowState, int startWidgetIndex);
 
@@ -580,6 +661,9 @@ void tick_user_widget_level_point(void *flowState, int startWidgetIndex);
 
 void create_user_widget_complete_level_button(lv_obj_t *parent_obj, void *flowState, int startWidgetIndex);
 void tick_user_widget_complete_level_button(void *flowState, int startWidgetIndex);
+
+void create_user_widget_shop_item(lv_obj_t *parent_obj, void *flowState, int startWidgetIndex);
+void tick_user_widget_shop_item(void *flowState, int startWidgetIndex);
 
 void create_screen_by_id(enum ScreensEnum screenId);
 void delete_screen_by_id(enum ScreensEnum screenId);

@@ -10,6 +10,7 @@
 #include "ui.h"
 #include "landing_screen.h"
 #include "lesson_service.h"
+#include "avatar_shop.h"
 #include "shop_service.h"
 #include "users_service.h"
 #include "screen_backgrounds.h"
@@ -37,6 +38,7 @@ namespace
             ui_tick();
             users_tick();
             shop_tick();
+            avatar_shop_tick();
             lesson_tick();
             landing_screen_tick();
             screen_backgrounds_tick();
@@ -100,6 +102,7 @@ void setup()
     screen_backgrounds_init();
     users_init();
     shop_init();
+    avatar_shop_init();
     lesson_init();
     landing_screen_init();
     battery_indicator_init();

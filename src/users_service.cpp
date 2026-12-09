@@ -41,20 +41,22 @@ struct Store {
     User users[MaxUsers];
 };
 
-// Kept apart from Store so learners saved before the shop existed still load.
+// Kept apart from Store so learners saved before the avatar shop existed still load.
 struct Items {
-    uint32_t owned[MaxUsers];  // bit n: the shop item with id n + 1 (see items.csv)
-    uint32_t worn[MaxUsers];
-};
-// How Items was saved while the shop had 12 fixed items; their ids are 1 to 12, so the bits match.
-struct OldItems {
-    uint16_t owned[MaxUsers];
+    uint16_t owned[MaxUsers];  // bit n: avatar shop item n + 1
     uint16_t worn[MaxUsers];
 };
-constexpr const char *ItemsKey = "items32";
-constexpr const char *OldItemsKey = "items";
+// How the items were saved while the shop's list was a file on the storage; items 1 to 12 are the
+// same, so the low 16 bits carry over.
+struct WideItems {
+    uint32_t owned[MaxUsers];
+    uint32_t worn[MaxUsers];
+};
+constexpr const char *ItemsKey = "items";
+constexpr const char *WideItemsKey = "items32";
 
-// Kept apart from Store for the same reason. Bit n: learner n may open the dashboards.
+// Kept apart from Store so learners saved before admins existed still load. Bit n: learner n may
+// open the dashboards.
 uint16_t admins = 0;
 
 Store store{};
@@ -101,6 +103,7 @@ lv_obj_t *const *nav_avatars[] = {
     &objects.nav_bar_level__avatar_image, &objects.nav_bar_level__avatar_image_no_coins,
     &objects.nav_bar_profile__avatar_image, &objects.nav_bar_profile__avatar_image_no_coins,
     &objects.nav_bar_shop__avatar_image, &objects.nav_bar_shop__avatar_image_no_coins,
+    &objects.nav_bar_avatar_shop__avatar_image, &objects.nav_bar_avatar_shop__avatar_image_no_coins,
     &objects.nav_bar_ai_forecast__avatar_image, &objects.nav_bar_ai_forecast__avatar_image_no_coins,
 };
 
@@ -153,15 +156,17 @@ void load()
     store.version = StoreVersion;
     if (preferences.getBytes(ItemsKey, &items, sizeof(items)) != sizeof(items)) {
         items = Items{};
-        OldItems old{};
-        if (preferences.getBytes(OldItemsKey, &old, sizeof(old)) == sizeof(old)) {
+        WideItems wide{};
+        if (preferences.getBytes(WideItemsKey, &wide, sizeof(wide)) == sizeof(wide)) {
             for (size_t i = 0; i < MaxUsers; ++i) {
-                items.owned[i] = old.owned[i];
-                items.worn[i] = old.worn[i];
+                items.owned[i] = static_cast<uint16_t>(wide.owned[i]);
+                items.worn[i] = static_cast<uint16_t>(wide.worn[i]);
             }
             save_items();
-            preferences.remove(OldItemsKey);
         }
+    }
+    if (preferences.isKey(WideItemsKey)) {
+        preferences.remove(WideItemsKey);
     }
     admins = preferences.getUShort("admins", 0);
     Serial.printf("[Users] %u learner(s) loaded\n", static_cast<unsigned>(store.count));
@@ -567,30 +572,17 @@ uint8_t users_current_avatar()
     return store.count ? store.users[store.current].avatar : 0;
 }
 
-uint32_t users_owned_items()
+uint16_t users_owned_items()
 {
     return store.count ? items.owned[store.current] : 0;
 }
 
-uint32_t users_worn_items()
+uint16_t users_worn_items()
 {
     return store.count ? items.worn[store.current] : 0;
 }
 
-void users_forget_item(uint8_t id)
-{
-    if (id < 1 || id > 32) {
-        return;
-    }
-    const uint32_t bit = 1u << (id - 1);
-    for (size_t i = 0; i < MaxUsers; ++i) {
-        items.owned[i] &= ~bit;
-        items.worn[i] &= ~bit;
-    }
-    save_items();
-}
-
-void users_set_items(uint32_t owned, uint32_t worn)
+void users_set_items(uint16_t owned, uint16_t worn)
 {
     if (!store.count) {
         return;

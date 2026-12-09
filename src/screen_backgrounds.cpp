@@ -3,7 +3,7 @@
 #include "eez-flow.h"
 #include "screens.h"
 #include "sd_service.h"
-#include "shop_catalog.h"
+#include "craft_store.h"
 #include "splash_screen.h"
 
 #include <cstdlib>
@@ -40,11 +40,14 @@ struct Background {
 // Every avatar in every size a screen shows it; users_service picks them per learner.
 #define AVATAR_FILES(n)                                                                  "S:/assets/avatars/avatar-" #n "-210.jpg", "S:/assets/avatars/avatar-" #n "-90.jpg",     "S:/assets/avatars/avatar-" #n "-42.jpg", "S:/assets/avatars/avatar-" #n "-nav.jpg"
 
-// Dress-up figure layers (see shop_service); every avatar's are kept, so switching learners is instant.
+// Dress-up figure layers (see avatar_shop); every avatar's are kept, so switching learners is instant.
 #define FIGURE_AVATAR_FILES(n)                                                              \
     "S:/assets/figure/base-" #n ".lay", "S:/assets/figure/hair-back-" #n ".lay",          \
     "S:/assets/figure/hair-back-" #n "-hat.lay", "S:/assets/figure/hair-front-" #n ".lay", \
     "S:/assets/figure/hair-front-" #n "-hat.lay"
+// The avatar shop's items (see avatar_shop): on the figure, in its popup and in the profile's outfit.
+#define FIGURE_ITEM_FILE(name) "S:/assets/figure/item-" #name ".lay"
+#define SHOP_ITEM_FILE(n) "S:/assets/shop/item-" #n ".jpg", "S:/assets/shop/item-" #n "-outfit.jpg"
 // "S:" is LV_FS_POSIX_LETTER; LVGL resolves these paths under LV_FS_POSIX_PATH (/sdcard).
 // Files load in this order, so what the user sees first belongs at the top.
 const Background backgrounds[] = {
@@ -55,7 +58,9 @@ const Background backgrounds[] = {
     {&objects.roadmap_background, "S:/assets/roadmap-background.jpg"},
     {&objects.profile_background, "S:/assets/profile-background.jpg"},
     {&objects.shop_background, "S:/assets/shop-background.jpg"},
-    {&objects.overlay_buy_wear, "S:/assets/overlay-buy-wear.jpg"},
+    {&objects.overlay_buy_wear, "S:/assets/overlay-product.jpg"},
+    {&objects.avatar_shop_background, "S:/assets/avatar-shop-background.jpg"},
+    {&objects.avatar_overlay_buy_wear, "S:/assets/overlay-buy-wear.jpg"},
     // Title, card and text of each tutorial; tutorial_service plays the GIF over the card.
     {&objects.tutorial_add_user_background, "S:/assets/tutorial/add-user-background.jpg"},
     {&objects.tutorial_energy_overview_background, "S:/assets/tutorial/energy-overview-background.jpg"},
@@ -66,6 +71,7 @@ const Background backgrounds[] = {
     NAV_BAR_IMAGES(level),
     NAV_BAR_IMAGES(profile),
     NAV_BAR_IMAGES(shop),
+    NAV_BAR_IMAGES(avatar_shop),
     NAV_BAR_IMAGES(ai_forecast),
     LEVEL_POINT_IMAGES(1),
     LEVEL_POINT_IMAGES(2),
@@ -96,8 +102,16 @@ const Background backgrounds[] = {
 const char *const preloaded[] = {
     AVATAR_FILES(1), AVATAR_FILES(2), AVATAR_FILES(3), AVATAR_FILES(4), AVATAR_FILES(5),
     AVATAR_FILES(6), AVATAR_FILES(7), AVATAR_FILES(8), AVATAR_FILES(9),
-    // Shop popup and profile outfit; the items' own pictures come from the shop catalog.
+    // Avatar shop popup and profile outfit; the craft products' photos come from the craft store.
+    SHOP_ITEM_FILE(1), SHOP_ITEM_FILE(2), SHOP_ITEM_FILE(3), SHOP_ITEM_FILE(4),
+    SHOP_ITEM_FILE(5), SHOP_ITEM_FILE(6), SHOP_ITEM_FILE(7), SHOP_ITEM_FILE(8),
+    SHOP_ITEM_FILE(9), SHOP_ITEM_FILE(10), SHOP_ITEM_FILE(11), SHOP_ITEM_FILE(12),
     "S:/assets/shop/icon-buy.jpg", "S:/assets/shop/icon-wear.jpg", "S:/assets/shop/outfit-empty.jpg",
+    FIGURE_ITEM_FILE(1), FIGURE_ITEM_FILE(2), FIGURE_ITEM_FILE(3), FIGURE_ITEM_FILE(4),
+    FIGURE_ITEM_FILE(5), FIGURE_ITEM_FILE(6), FIGURE_ITEM_FILE(7), FIGURE_ITEM_FILE(8),
+    FIGURE_ITEM_FILE(9), FIGURE_ITEM_FILE(10), FIGURE_ITEM_FILE(11), FIGURE_ITEM_FILE(12),
+    FIGURE_ITEM_FILE(10-seated), FIGURE_ITEM_FILE(11-seated), FIGURE_ITEM_FILE(12-seated),
+    FIGURE_ITEM_FILE(5-back),
     FIGURE_AVATAR_FILES(1), FIGURE_AVATAR_FILES(2), FIGURE_AVATAR_FILES(3), FIGURE_AVATAR_FILES(4),
     FIGURE_AVATAR_FILES(5), FIGURE_AVATAR_FILES(6), FIGURE_AVATAR_FILES(7), FIGURE_AVATAR_FILES(8),
     FIGURE_AVATAR_FILES(9),
@@ -108,8 +122,8 @@ const char *const preloaded[] = {
 // +1 for the splash screen logo.
 constexpr size_t RegisteredFiles =
     1 + sizeof(backgrounds) / sizeof(backgrounds[0]) + sizeof(preloaded) / sizeof(preloaded[0]);
-// The shop items' pictures follow the registered files, numbered as the SD service loads them.
-constexpr size_t MaxFiles = RegisteredFiles + ShopMaxFiles;
+// The craft products' photos follow the registered files, numbered as the SD service loads them.
+constexpr size_t MaxFiles = RegisteredFiles + CraftMaxFiles;
 
 struct LoadedFile {
     const char *path;
@@ -162,24 +176,24 @@ void add_file(const char *path)
     }
 }
 
-// Adds the shop items' pictures, without merging duplicates, so their numbers match the SD
-// service's. Their paths live in the catalog, which is never freed.
+// Adds the craft products' photos, without merging duplicates, so their numbers match the SD
+// service's. Their paths live in the craft store, which is never freed.
 void add_catalog_files()
 {
-    const ShopCatalog *catalog = shop_catalog();
-    if (catalog_added || !catalog) {
+    const CraftStore *store = craft_store();
+    if (catalog_added || !store) {
         return;
     }
-    for (size_t i = 0; i < catalog->file_count; ++i) {
-        files[registered_count + i].path = catalog->files[i];
+    for (size_t i = 0; i < store->file_count; ++i) {
+        files[registered_count + i].path = store->files[i];
     }
-    file_count = registered_count + catalog->file_count;
+    file_count = registered_count + store->file_count;
     catalog_added = true;
 }
 
 void apply_loaded_file(const SdBackground &loaded)
 {
-    // The catalog is published before its pictures are queued.
+    // The craft store is published before its photos are queued.
     add_catalog_files();
     if (loaded.index >= file_count) {
         free(loaded.image.pixels);

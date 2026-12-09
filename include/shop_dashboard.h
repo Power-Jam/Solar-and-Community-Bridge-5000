@@ -1,5 +1,5 @@
 #pragma once
 
-/** Show the admin's shop dashboard, where the price of every shop item is set. Save
- * (or Cancel) returns to the shop page. Call from the LVGL task, after shop_init(). */
+/** Show the admin's shop dashboard for the craft shop: stock, low stock, products and orders.
+ * Close returns to the shop page. Call from the LVGL task, after shop_init(). */
 void shop_dashboard_open();
