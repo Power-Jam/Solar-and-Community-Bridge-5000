@@ -1,5 +1,6 @@
 #include "users_service.h"
 
+#include "app_keyboard.h"
 #include "eez-flow.h"
 #include "screen_backgrounds.h"
 #include "screens.h"
@@ -23,7 +24,6 @@ constexpr uint8_t StoreVersion = 1;
 constexpr int32_t FirstLevel = 1;
 
 const lv_color_t Cream = lv_color_hex(0xFAF7EF);
-const lv_color_t Card = lv_color_hex(0xF0EBDD);
 const lv_color_t Green = lv_color_hex(0x2F6B45);
 const lv_color_t Text = lv_color_hex(0x18352A);
 
@@ -474,15 +474,8 @@ void on_keyboard_done(lv_event_t *event)
 
 lv_obj_t *create_keyboard(lv_obj_t *screen, lv_obj_t *field)
 {
-    lv_obj_t *keyboard = lv_keyboard_create(screen);
-    lv_obj_set_size(keyboard, 1024, 260);
-    lv_obj_align(keyboard, LV_ALIGN_BOTTOM_MID, 0, 0);
-    lv_obj_set_style_bg_color(keyboard, Cream, LV_PART_MAIN);
-    lv_obj_set_style_border_width(keyboard, 0, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(keyboard, Card, LV_PART_ITEMS);
-    lv_obj_set_style_text_color(keyboard, Text, LV_PART_ITEMS);
-    lv_obj_set_style_bg_color(keyboard, Green, LV_PART_ITEMS | LV_STATE_CHECKED);
-    lv_obj_set_style_text_color(keyboard, Cream, LV_PART_ITEMS | LV_STATE_CHECKED);
+    // The shop dashboard's keyboard; 260 high, as these screens' fields were laid out for it.
+    lv_obj_t *keyboard = app_keyboard_create(screen, 260);
     lv_keyboard_set_textarea(keyboard, field);
     lv_obj_add_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_event_cb(keyboard, on_keyboard_done, LV_EVENT_READY, nullptr);

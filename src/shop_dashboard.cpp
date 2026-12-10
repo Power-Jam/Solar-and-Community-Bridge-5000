@@ -1,6 +1,7 @@
 #include "shop_dashboard.h"
 
 #include "api_service.h"
+#include "app_keyboard.h"
 #include "craft_money.h"
 #include "eez-flow.h"
 #include "screens.h"
@@ -666,10 +667,7 @@ lv_obj_t *open_form(const char *title, const char *hint, lv_event_cb_t save)
     form_feedback = add_label(form, "", Warning, &lv_font_montserrat_16);
     lv_obj_set_pos(form_feedback, 42, 300);
 
-    keyboard = lv_keyboard_create(form);
-    lv_obj_set_size(keyboard, 1024, 270);
-    lv_obj_align(keyboard, LV_ALIGN_BOTTOM_MID, 0, 0);
-    lv_keyboard_set_textarea(keyboard, nullptr);
+    keyboard = app_keyboard_create(form);
     return form;
 }
 
