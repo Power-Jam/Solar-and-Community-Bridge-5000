@@ -30,7 +30,7 @@ struct SavedNetworks {
     Network items[WifiMaxSaved];
 };
 
-enum class CommandType : uint8_t { Connect, ConnectSaved, Forget };
+enum class CommandType : uint8_t { Connect, ConnectSaved, Forget, Scan };
 
 struct WifiCommand {
     CommandType type;
@@ -53,6 +53,11 @@ char shared_names[WifiMaxSaved][WifiSsidSize];
 size_t shared_count = 0;
 char shared_current[WifiSsidSize] = "";
 volatile uint32_t shared_version = 0;
+WifiNetwork shared_scan[WifiMaxScan];
+size_t shared_scan_count = 0;
+bool shared_scanning = false;
+bool shared_scan_failed = false;
+volatile uint32_t scan_version = 0;
 
 // The WiFi task's own state.
 Preferences preferences;
@@ -67,6 +72,9 @@ Phase phase = Phase::Idle;
 uint32_t phase_at = 0;
 uint32_t wait_ms = 0;
 char note[160] = "";
+WifiNetwork scan_results[WifiMaxScan];  // the WiFi task's copy of the latest scan
+size_t scan_count = 0;
+bool scan_wanted = false;  // asked for while connecting: done once that is over
 
 void publish_status(const char *text)
 {
@@ -188,47 +196,85 @@ void connect_to(const Network &network)
     enter(Phase::Connecting);
 }
 
+void share_scan(bool scanning, bool failed)
+{
+    xSemaphoreTake(shared_lock, portMAX_DELAY);
+    memcpy(shared_scan, scan_results, sizeof(shared_scan));
+    shared_scan_count = scan_count;
+    shared_scanning = scanning;
+    shared_scan_failed = failed;
+    ++scan_version;
+    xSemaphoreGive(shared_lock);
+}
+
+// Scan into scan_results (each name once, at its strongest, strongest first) and share them.
+// Returns false when the scan did not work; no networks at all is taken as that too.
+bool scan()
+{
+    share_scan(true, false);
+    const int found = WiFi.scanNetworks(false, false);
+    scan_count = 0;
+    for (int n = 0; n < found; ++n) {
+        const String ssid = WiFi.SSID(n);
+        if (!ssid.length() || ssid.length() >= WifiSsidSize) {
+            continue;  // hidden networks have no name
+        }
+        const int8_t rssi = static_cast<int8_t>(WiFi.RSSI(n));
+        size_t at = 0;
+        while (at < scan_count && strcmp(scan_results[at].ssid, ssid.c_str()) != 0) {
+            ++at;
+        }
+        if (at < scan_count) {
+            if (rssi <= scan_results[at].rssi) {
+                continue;
+            }
+            // Stronger than before: taken out, and sorted in again below.
+            for (size_t i = at; i + 1 < scan_count; ++i) {
+                scan_results[i] = scan_results[i + 1];
+            }
+            --scan_count;
+        } else if (scan_count == WifiMaxScan && rssi <= scan_results[scan_count - 1].rssi) {
+            continue;
+        }
+        WifiNetwork network{};
+        strlcpy(network.ssid, ssid.c_str(), sizeof(network.ssid));
+        network.rssi = rssi;
+        network.secured = WiFi.encryptionType(n) != WIFI_AUTH_OPEN;
+        size_t place = scan_count < WifiMaxScan ? scan_count++ : WifiMaxScan - 1;
+        while (place > 0 && scan_results[place - 1].rssi < rssi) {
+            scan_results[place] = scan_results[place - 1];
+            --place;
+        }
+        scan_results[place] = network;
+    }
+    WiFi.scanDelete();
+    const bool ok = found > 0;
+    Serial.printf("[WiFi] Scan: %d results, %u networks\n", found, static_cast<unsigned>(scan_count));
+    share_scan(false, !ok);
+    return ok;
+}
+
 // The saved networks in range, strongest first. Without a scan (it failed): all of them, in order.
 void choose_candidates()
 {
     candidate_count = 0;
     candidate_index = 0;
     publish_status("Looking for saved WiFi...");
-    const int found = WiFi.scanNetworks(false, false);
-    // No networks at all is taken as a scan that did not work (rather than an empty world).
-    if (found <= 0) {
-        Serial.printf("[WiFi] Scan failed or empty (%d): trying every saved network\n", found);
-        WiFi.scanDelete();
+    if (!scan()) {
+        Serial.println("[WiFi] Scan failed or empty: trying every saved network");
         for (size_t i = 0; i < saved.count; ++i) {
             candidates[candidate_count++] = saved.items[i];
         }
         return;
     }
-    int32_t strength[WifiMaxSaved];
-    for (size_t i = 0; i < saved.count; ++i) {
-        int32_t best = INT32_MIN;
-        for (int n = 0; n < found; ++n) {
-            if (WiFi.SSID(n) == saved.items[i].ssid && WiFi.RSSI(n) > best) {
-                best = WiFi.RSSI(n);
-            }
+    // scan_results is strongest first, so the candidates are too.
+    for (size_t n = 0; n < scan_count; ++n) {
+        const int found = find_saved(scan_results[n].ssid);
+        if (found >= 0) {
+            candidates[candidate_count++] = saved.items[found];
         }
-        if (best == INT32_MIN) {
-            continue;
-        }
-        // Sorted in as it goes: strongest first.
-        size_t at = candidate_count;
-        while (at > 0 && strength[at - 1] < best) {
-            candidates[at] = candidates[at - 1];
-            strength[at] = strength[at - 1];
-            --at;
-        }
-        candidates[at] = saved.items[i];
-        strength[at] = best;
-        ++candidate_count;
     }
-    WiFi.scanDelete();
-    Serial.printf("[WiFi] Scan: %d networks, %u saved ones in range\n", found,
-                  static_cast<unsigned>(candidate_count));
+    Serial.printf("[WiFi] %u saved networks in range\n", static_cast<unsigned>(candidate_count));
 }
 
 // Look for a saved network and connect to the best one.
@@ -254,7 +300,14 @@ bool connected()
 
 void handle(const WifiCommand &command)
 {
-    if (command.type == CommandType::Connect) {
+    if (command.type == CommandType::Scan) {
+        // A scan while connecting could upset the connection: it waits until that is over.
+        if (phase == Phase::Connecting) {
+            scan_wanted = true;
+        } else {
+            scan();
+        }
+    } else if (command.type == CommandType::Connect) {
         manual = true;
         manual_network = command.network;
         candidate_count = 0;
@@ -390,6 +443,10 @@ void wifi_task(void *)
             continue;
         }
         step();
+        if (scan_wanted && phase != Phase::Connecting) {
+            scan_wanted = false;
+            scan();
+        }
         if (millis() - report_at >= 2000) {
             report();
             report_at = millis();
@@ -506,4 +563,32 @@ void wifi_current_ssid(char *output, size_t output_size)
 uint32_t wifi_saved_version()
 {
     return shared_version;
+}
+
+bool wifi_scan()
+{
+    WifiCommand command{};
+    command.type = CommandType::Scan;
+    return send(command);
+}
+
+size_t wifi_scan_results(WifiNetwork *networks, size_t max, bool *scanning, bool *failed)
+{
+    if (!shared_lock) {
+        *scanning = false;
+        *failed = false;
+        return 0;
+    }
+    xSemaphoreTake(shared_lock, portMAX_DELAY);
+    const size_t count = shared_scan_count < max ? shared_scan_count : max;
+    memcpy(networks, shared_scan, count * sizeof(WifiNetwork));
+    *scanning = shared_scanning;
+    *failed = shared_scan_failed;
+    xSemaphoreGive(shared_lock);
+    return count;
+}
+
+uint32_t wifi_scan_version()
+{
+    return scan_version;
 }

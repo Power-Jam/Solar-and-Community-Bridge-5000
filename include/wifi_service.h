@@ -10,6 +10,14 @@
 
 constexpr size_t WifiMaxSaved = 5;
 constexpr size_t WifiSsidSize = 33;
+constexpr size_t WifiMaxScan = 24;
+
+// One network in range, from the latest scan.
+struct WifiNetwork {
+    char ssid[WifiSsidSize];
+    int8_t rssi;   // dBm: -50 is strong, -85 weak
+    bool secured;  // needs a password
+};
 
 // on_host_ready runs once WiFi has set up the SDMMC host that the SD card shares.
 void wifi_init(void (*on_host_ready)());
@@ -27,3 +35,11 @@ size_t wifi_saved_networks(char names[][WifiSsidSize], size_t max);
 void wifi_current_ssid(char *output, size_t output_size);
 /** Changes when the saved list or the network in use changes. */
 uint32_t wifi_saved_version();
+
+/** Look for networks in range (takes a few seconds; while connecting it waits for that first). */
+bool wifi_scan();
+/** The networks of the latest scan, strongest first, each name once. scanning: a scan is running;
+ * failed: the latest scan did not work. Returns how many there are. */
+size_t wifi_scan_results(WifiNetwork *networks, size_t max, bool *scanning, bool *failed);
+/** Changes when a scan starts or ends. */
+uint32_t wifi_scan_version();

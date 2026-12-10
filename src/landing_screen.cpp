@@ -13,7 +13,7 @@
 #include "audio_service.h"
 #include "time_service.h"
 #include "wifi_service.h"
-#include "app_keyboard.h"
+#include "wifi_screen.h"
 #include "rfid.h"
 #include "users_service.h"
 #include "shop_dashboard.h"
@@ -31,20 +31,10 @@ const lv_color_t Accent = lv_color_hex(0x42F7AD);
 const lv_color_t Warning = lv_color_hex(0xFF6B6B);
 
 enum class Screen { Dashboard, Wifi };
-enum class WifiAction {
-    Connect = 1,
-    Close,
-    Saved,
-};
 
 Screen current_screen = Screen::Dashboard;
 lv_obj_t *landing_screen;
-lv_obj_t *wifi_screen;
-lv_obj_t *wifi_feedback;
 lv_obj_t *dashboard_status;
-lv_obj_t *ssid_field;      // text fields, typed on wifi_keyboard
-lv_obj_t *password_field;
-lv_obj_t *wifi_keyboard;
 lv_obj_t *lora_status_label;
 lv_obj_t *temperature_label;
 lv_obj_t *temperature_status_label;
@@ -67,13 +57,6 @@ char lora_status[160] = "Starting LoRaWAN...";
 char gps_status[128] = "Waiting for GPS data...";
 char audio_status[128] = "Initializing audio...";
 char downlink_status[256] = "No downlink received";
-
-// The saved networks, over the WiFi screen while open.
-lv_obj_t *saved_overlay;
-lv_obj_t *saved_list;
-char saved_names[WifiMaxSaved][WifiSsidSize];
-uint32_t shown_saved_version = UINT32_MAX;
-void show_saved_networks();
 
 void update_energy_labels(lv_obj_t *const (&labels)[3], const InaReading &reading)
 {
@@ -99,30 +82,10 @@ void update_energy_labels(lv_obj_t *const (&labels)[3], const InaReading &readin
     lv_label_set_text(labels[2], text);
 }
 
-const char *wifi_input_error()
-{
-    if (!ssid_field) {
-        return nullptr;
-    }
-    const char *ssid = lv_textarea_get_text(ssid_field);
-    const char *password = lv_textarea_get_text(password_field);
-    const size_t password_length = strlen(password);
-    if (!ssid[0]) {
-        return "Enter an SSID";
-    }
-    if (password_length == 0 || (password_length >= 8 && password_length <= 63) ||
-        (password_length == 64 && strspn(password, "0123456789abcdefABCDEF") == 64)) {
-        return nullptr;
-    }
-    return "Password: 8-63 characters or 64 hex digits; empty for open WiFi";
-}
 
 void update_wifi_fields()
 {
-    if (wifi_feedback) {
-        const char *error = wifi_input_error();
-        lv_label_set_text(wifi_feedback, error ? error : wifi_status);
-    }
+    wifi_screen_status(wifi_status);
     if (dashboard_status) {
         char status[sizeof(wifi_status) + sizeof(sd_status) + 4];
         snprintf(status, sizeof(status), "%s | %s", wifi_status, sd_status);
@@ -195,257 +158,13 @@ void open_existing_screens(lv_event_t *event)
     }
 }
 
-// The keyboard types into the field that was tapped.
-void select_wifi_field(lv_obj_t *field)
-{
-    lv_obj_remove_state(field == ssid_field ? password_field : ssid_field, LV_STATE_FOCUSED);
-    lv_obj_add_state(field, LV_STATE_FOCUSED);
-    lv_keyboard_set_textarea(wifi_keyboard, field);
-}
-
-void wifi_field_event(lv_event_t *event)
-{
-    select_wifi_field(static_cast<lv_obj_t *>(lv_event_get_target(event)));
-}
-
-void leave_wifi_screen()
-{
-    lv_textarea_set_text(password_field, "");  // a password is never left on screen
-    current_screen = Screen::Dashboard;
-    lv_screen_load(landing_screen);
-}
-
-void connect_wifi()
-{
-    if (wifi_input_error()) {
-        return;
-    }
-    if (wifi_submit_credentials(lv_textarea_get_text(ssid_field), lv_textarea_get_text(password_field))) {
-        leave_wifi_screen();
-    } else {
-        strlcpy(wifi_status, "Unable to queue WiFi connection request", sizeof(wifi_status));
-        update_wifi_fields();
-    }
-}
-
+// The WiFi screen (wifi_screen.cpp): the networks in range, as on a phone.
 void wifi_button_event(lv_event_t *event)
 {
     if (lv_event_get_code(event) == LV_EVENT_CLICKED) {
         current_screen = Screen::Wifi;
-        select_wifi_field(ssid_field);
-        update_wifi_fields();
-        lv_screen_load(wifi_screen);
+        wifi_screen_open();
     }
-}
-
-// The keyboard's OK key: from the name on to the password, and from the password: Connect.
-void wifi_keyboard_ready(lv_event_t *)
-{
-    if (lv_keyboard_get_textarea(wifi_keyboard) == ssid_field) {
-        select_wifi_field(password_field);
-    } else {
-        connect_wifi();
-    }
-}
-
-void wifi_action_event(lv_event_t *event)
-{
-    if (lv_event_get_code(event) != LV_EVENT_CLICKED) {
-        return;
-    }
-
-    const intptr_t action = reinterpret_cast<intptr_t>(lv_event_get_user_data(event));
-    if (action == static_cast<intptr_t>(WifiAction::Connect)) {
-        connect_wifi();
-    } else if (action == static_cast<intptr_t>(WifiAction::Saved)) {
-        show_saved_networks();
-        lv_obj_remove_flag(saved_overlay, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_move_foreground(saved_overlay);
-    } else if (action == static_cast<intptr_t>(WifiAction::Close)) {
-        leave_wifi_screen();
-    }
-}
-
-void saved_connect_event(lv_event_t *event)
-{
-    const auto index = reinterpret_cast<uintptr_t>(lv_event_get_user_data(event));
-    if (index < WifiMaxSaved && wifi_connect_saved(saved_names[index])) {
-        lv_obj_add_flag(saved_overlay, LV_OBJ_FLAG_HIDDEN);
-        leave_wifi_screen();
-    }
-}
-
-void saved_forget_event(lv_event_t *event)
-{
-    const auto index = reinterpret_cast<uintptr_t>(lv_event_get_user_data(event));
-    if (index < WifiMaxSaved) {
-        wifi_forget(saved_names[index]);
-        // The list is shown again once the WiFi task has removed it (see landing_screen_tick).
-    }
-}
-
-void saved_close_event(lv_event_t *)
-{
-    lv_obj_add_flag(saved_overlay, LV_OBJ_FLAG_HIDDEN);
-}
-
-// One row per saved network: its name (and whether it is in use), Connect and Forget.
-void show_saved_networks()
-{
-    shown_saved_version = wifi_saved_version();
-    lv_obj_clean(saved_list);
-    const size_t count = wifi_saved_networks(saved_names, WifiMaxSaved);
-    char current[WifiSsidSize];
-    wifi_current_ssid(current, sizeof(current));
-    for (size_t i = 0; i < count; ++i) {
-        lv_obj_t *row = create_card(saved_list, 0, static_cast<int>(i) * 66, 736, 58);
-        lv_obj_set_style_pad_all(row, 0, LV_PART_MAIN);
-        lv_obj_set_style_radius(row, 10, LV_PART_MAIN);
-        const bool in_use = strcmp(current, saved_names[i]) == 0;
-        lv_obj_t *name = lv_label_create(row);
-        lv_label_set_text(name, saved_names[i]);
-        lv_obj_set_width(name, in_use ? 330 : 440);
-        lv_label_set_long_mode(name, LV_LABEL_LONG_DOT);
-        lv_obj_set_style_text_font(name, &lv_font_montserrat_20, LV_PART_MAIN);
-        lv_obj_set_style_text_color(name, Text, LV_PART_MAIN);
-        lv_obj_align(name, LV_ALIGN_LEFT_MID, 16, 0);
-        if (in_use) {
-            lv_obj_t *tag = lv_label_create(row);
-            lv_label_set_text(tag, "connected");
-            lv_obj_set_style_text_color(tag, Accent, LV_PART_MAIN);
-            lv_obj_set_style_text_font(tag, &lv_font_montserrat_16, LV_PART_MAIN);
-            lv_obj_align(tag, LV_ALIGN_LEFT_MID, 356, 0);
-        }
-        lv_obj_t *connect = create_button(row, 466, 9, 126, 40, "Connect", !in_use);
-        lv_obj_add_event_cb(connect, saved_connect_event, LV_EVENT_CLICKED, reinterpret_cast<void *>(i));
-        lv_obj_t *forget = create_button(row, 600, 9, 126, 40, "Forget", false);
-        lv_obj_set_style_text_color(lv_obj_get_child(forget, 0), Warning, LV_PART_MAIN);
-        lv_obj_add_event_cb(forget, saved_forget_event, LV_EVENT_CLICKED, reinterpret_cast<void *>(i));
-    }
-    if (!count) {
-        add_label(saved_list, 0, 8, "No saved networks yet: a network is saved once it has connected.", Muted,
-                  &lv_font_montserrat_20);
-    }
-}
-
-void create_saved_overlay()
-{
-    saved_overlay = lv_obj_create(wifi_screen);
-    lv_obj_set_pos(saved_overlay, 0, 0);
-    lv_obj_set_size(saved_overlay, 1024, 600);
-    lv_obj_remove_flag(saved_overlay, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(saved_overlay, LV_OBJ_FLAG_CLICKABLE);  // nothing under it reacts
-    lv_obj_set_style_bg_color(saved_overlay, lv_color_hex(0x000000), LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(saved_overlay, LV_OPA_60, LV_PART_MAIN);
-    lv_obj_set_style_border_width(saved_overlay, 0, LV_PART_MAIN);
-    lv_obj_set_style_radius(saved_overlay, 0, LV_PART_MAIN);
-    lv_obj_set_style_pad_all(saved_overlay, 0, LV_PART_MAIN);
-
-    lv_obj_t *panel = lv_obj_create(saved_overlay);
-    lv_obj_set_size(panel, 800, 520);
-    lv_obj_center(panel);
-    lv_obj_remove_flag(panel, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_bg_color(panel, Background, LV_PART_MAIN);
-    lv_obj_set_style_border_color(panel, Card, LV_PART_MAIN);
-    lv_obj_set_style_border_width(panel, 2, LV_PART_MAIN);
-    lv_obj_set_style_radius(panel, 16, LV_PART_MAIN);
-    lv_obj_set_style_pad_all(panel, 0, LV_PART_MAIN);
-
-    add_label(panel, 32, 26, "SAVED NETWORKS", Text, &lv_font_montserrat_24);
-    char hint[96];
-    snprintf(hint, sizeof(hint), "Up to %u. The strongest one in range is used; the others when it is gone.",
-             static_cast<unsigned>(WifiMaxSaved));
-    add_label(panel, 32, 62, hint, Muted, &lv_font_montserrat_16);
-    lv_obj_t *close = create_button(panel, 618, 20, 150, 48, "Close", false);
-    lv_obj_add_event_cb(close, saved_close_event, LV_EVENT_CLICKED, nullptr);
-
-    saved_list = lv_obj_create(panel);
-    lv_obj_set_pos(saved_list, 32, 100);
-    lv_obj_set_size(saved_list, 736, 5 * 66);
-    lv_obj_remove_flag(saved_list, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_bg_opa(saved_list, LV_OPA_TRANSP, LV_PART_MAIN);
-    lv_obj_set_style_border_width(saved_list, 0, LV_PART_MAIN);
-    lv_obj_set_style_pad_all(saved_list, 0, LV_PART_MAIN);
-
-    lv_obj_add_flag(saved_overlay, LV_OBJ_FLAG_HIDDEN);
-}
-
-// The shop dashboard's keyboard, in the device dashboard's dark colours: keys as the cards, the
-// special keys (shift, OK, ...) in the accent colour.
-void style_dark_keyboard(lv_obj_t *keyboard)
-{
-    lv_obj_set_style_bg_color(keyboard, Background, LV_PART_MAIN);
-    lv_obj_set_style_border_width(keyboard, 0, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(keyboard, Card, LV_PART_ITEMS);
-    lv_obj_set_style_text_color(keyboard, Text, LV_PART_ITEMS);
-    lv_obj_set_style_border_width(keyboard, 0, LV_PART_ITEMS);
-    lv_obj_set_style_shadow_width(keyboard, 0, LV_PART_ITEMS);
-    lv_obj_set_style_bg_color(keyboard, Accent, static_cast<lv_style_selector_t>(LV_PART_ITEMS) | LV_STATE_CHECKED);
-    lv_obj_set_style_text_color(keyboard, Background, static_cast<lv_style_selector_t>(LV_PART_ITEMS) | LV_STATE_CHECKED);
-    lv_obj_set_style_bg_color(keyboard, Muted, static_cast<lv_style_selector_t>(LV_PART_ITEMS) | LV_STATE_PRESSED);
-}
-
-// A text field as on the shop dashboard's forms (one line, typed on the keyboard below), in the
-// device dashboard's dark colours.
-lv_obj_t *create_field(lv_obj_t *parent, int x, int y, const char *title, bool is_password)
-{
-    add_label(parent, x, y, title, Muted, &lv_font_montserrat_16);
-    lv_obj_t *field = lv_textarea_create(parent);
-    lv_obj_set_pos(field, x, y + 22);
-    lv_obj_set_size(field, 470, LV_SIZE_CONTENT);
-    lv_textarea_set_one_line(field, true);
-    lv_textarea_set_max_length(field, is_password ? 64 : 32);
-    lv_textarea_set_password_mode(field, is_password);
-    lv_obj_set_style_text_font(field, &lv_font_montserrat_20, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(field, Card, LV_PART_MAIN);
-    lv_obj_set_style_text_color(field, Text, LV_PART_MAIN);
-    lv_obj_set_style_border_color(field, Card, LV_PART_MAIN);
-    lv_obj_set_style_border_color(field, Accent, static_cast<lv_style_selector_t>(LV_PART_MAIN) | LV_STATE_FOCUSED);
-    lv_obj_set_style_border_color(field, Accent, LV_PART_CURSOR);
-    lv_obj_add_event_cb(field, wifi_field_event, LV_EVENT_CLICKED, nullptr);
-    lv_obj_add_event_cb(field, [](lv_event_t *) { update_wifi_fields(); }, LV_EVENT_VALUE_CHANGED, nullptr);
-    return field;
-}
-
-void create_wifi_screen()
-{
-    wifi_screen = lv_obj_create(nullptr);
-    lv_obj_set_size(wifi_screen, 1024, 600);
-    lv_obj_remove_flag(wifi_screen, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_bg_color(wifi_screen, Background, LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(wifi_screen, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_border_width(wifi_screen, 0, LV_PART_MAIN);
-    lv_obj_set_style_pad_all(wifi_screen, 0, LV_PART_MAIN);
-
-    add_label(wifi_screen, 32, 20, "CONNECT TO WIFI", Text, &lv_font_montserrat_24);
-    ssid_field = create_field(wifi_screen, 32, 62, "NETWORK NAME (SSID)", false);
-    password_field = create_field(wifi_screen, 522, 62, "PASSWORD (empty for open WiFi)", true);
-
-    wifi_feedback = lv_label_create(wifi_screen);
-    lv_obj_set_pos(wifi_feedback, 32, 142);
-    lv_obj_set_width(wifi_feedback, 960);
-    lv_label_set_long_mode(wifi_feedback, LV_LABEL_LONG_WRAP);
-    lv_obj_set_style_text_color(wifi_feedback, Muted, LV_PART_MAIN);
-    add_label(wifi_screen, 32, 196,
-              "WPA/WPA2 Personal or open WiFi / saved once connected, up to 5 networks (see Saved)", Muted);
-
-    const WifiAction actions[] = {WifiAction::Saved, WifiAction::Connect, WifiAction::Close};
-    const char *labels[] = {"Saved", "Connect", "Close"};
-    const int xs[] = {518, 680, 842};
-    for (size_t i = 0; i < 3; ++i) {
-        lv_obj_t *button = create_button(wifi_screen, xs[i], 252, 150, 52, labels[i],
-                                         actions[i] == WifiAction::Connect);
-        lv_obj_add_event_cb(button, wifi_action_event, LV_EVENT_CLICKED,
-                            reinterpret_cast<void *>(static_cast<intptr_t>(actions[i])));
-    }
-
-    // The shop dashboard's keyboard, across the bottom.
-    wifi_keyboard = app_keyboard_create(wifi_screen);
-    style_dark_keyboard(wifi_keyboard);
-    lv_obj_add_event_cb(wifi_keyboard, wifi_keyboard_ready, LV_EVENT_READY, nullptr);
-    select_wifi_field(ssid_field);
-
-    create_saved_overlay();
 }
 }
 
@@ -846,7 +565,7 @@ extern "C" void landing_screen_init()
     lv_obj_t *button = create_button(status, 16, 266, 256, 48, "Mijn schermen", true);
     lv_obj_add_event_cb(button, open_existing_screens, LV_EVENT_CLICKED, nullptr);
 
-    create_wifi_screen();
+    wifi_screen_create(landing_screen);
     update_wifi_fields();
     create_dashboard_access();
     lv_screen_load(landing_screen);
@@ -989,11 +708,7 @@ extern "C" void landing_screen_tick()
     if (wifi_read_status(wifi_status, sizeof(wifi_status))) {
         update_wifi_fields();
     }
-    // The saved list follows a Forget, a new network and a change of the network in use.
-    if (saved_overlay && !lv_obj_has_flag(saved_overlay, LV_OBJ_FLAG_HIDDEN) &&
-        wifi_saved_version() != shown_saved_version) {
-        show_saved_networks();
-    }
+    wifi_screen_tick();
     if (sd_service_read_status(sd_status, sizeof(sd_status))) {
         update_wifi_fields();
     }
