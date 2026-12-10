@@ -46,7 +46,6 @@ constexpr size_t OptionsSize = ApiMaxProducts * OptionSize;
 
 lv_obj_t *screen;
 lv_obj_t *summary;
-lv_obj_t *feedback;
 lv_obj_t *tabs;
 lv_obj_t *header;
 lv_obj_t *list;
@@ -151,10 +150,11 @@ void show_header(const Column *columns, size_t count)
     }
 }
 
+// What the dashboard itself has to say goes to the terminal on the Server tab, with the server's
+// own messages; there is no message line at the top.
 void show_message(const char *text, bool good)
 {
-    lv_label_set_text(feedback, text);
-    lv_obj_set_style_text_color(feedback, good ? Green : Warning, LV_PART_MAIN);
+    api_log("%s %s", good ? "Dashboard:" : "Dashboard, FAILED:", text);
 }
 
 const char *number(int32_t value, char *text, size_t size)
@@ -573,10 +573,10 @@ void on_status_timer(lv_timer_t *)
     }
     if (api_result_version() != shown_result_version) {
         shown_result_version = api_result_version();
+        // The outcome is in the terminal already (the API task logs it).
         char text[160];
         bool ok = true;
         api_result(text, sizeof(text), &ok);
-        show_message(text, ok);
         load_failed = !ok;
         if (!ok && !api_data() && tab != ServerTab && !form) {
             show_tab();  // the loading message becomes the problem
@@ -1231,10 +1231,6 @@ void shop_dashboard_open()
     lv_obj_set_pos(title, 40, 20);
     summary = add_label(screen, "", Muted, &lv_font_montserrat_16);
     lv_obj_set_pos(summary, 42, 58);
-    feedback = add_label(screen, "", Green, &lv_font_montserrat_16);
-    lv_obj_set_pos(feedback, 300, 30);
-    lv_obj_set_width(feedback, 540);
-    lv_label_set_long_mode(feedback, LV_LABEL_LONG_DOT);
     add_button(screen, 864, 20, 120, 48, "Close", false, on_close);
 
     tabs = lv_buttonmatrix_create(screen);
