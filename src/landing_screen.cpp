@@ -43,6 +43,7 @@ enum class WifiAction {
     Connect,
     Close,
     Open,
+    Saved,
     FirstKey = 100
 };
 
@@ -82,6 +83,13 @@ char audio_status[128] = "Initializing audio...";
 char downlink_status[256] = "No downlink received";
 bool password_selected = false;
 uint8_t keyboard_page = 0;
+
+// The saved networks, over the WiFi screen while open.
+lv_obj_t *saved_overlay;
+lv_obj_t *saved_list;
+char saved_names[WifiMaxSaved][WifiSsidSize];
+uint32_t shown_saved_version = UINT32_MAX;
+void show_saved_networks();
 
 void update_energy_labels(lv_obj_t *const (&labels)[3], const InaReading &reading)
 {
@@ -267,6 +275,10 @@ void wifi_action_event(lv_event_t *event)
                 strlcpy(wifi_status, "Unable to queue WiFi connection request", sizeof(wifi_status));
             }
         }
+    } else if (action == static_cast<intptr_t>(WifiAction::Saved)) {
+        show_saved_networks();
+        lv_obj_remove_flag(saved_overlay, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_move_foreground(saved_overlay);
     } else if (action == static_cast<intptr_t>(WifiAction::Close)) {
         memset(password, 0, sizeof(password));
         current_screen = Screen::Dashboard;
@@ -285,6 +297,112 @@ void wifi_action_event(lv_event_t *event)
 
     update_wifi_fields();
     update_field_selection();
+}
+
+void saved_connect_event(lv_event_t *event)
+{
+    const auto index = reinterpret_cast<uintptr_t>(lv_event_get_user_data(event));
+    if (index < WifiMaxSaved && wifi_connect_saved(saved_names[index])) {
+        lv_obj_add_flag(saved_overlay, LV_OBJ_FLAG_HIDDEN);
+        memset(password, 0, sizeof(password));
+        current_screen = Screen::Dashboard;
+        lv_screen_load(landing_screen);
+    }
+}
+
+void saved_forget_event(lv_event_t *event)
+{
+    const auto index = reinterpret_cast<uintptr_t>(lv_event_get_user_data(event));
+    if (index < WifiMaxSaved) {
+        wifi_forget(saved_names[index]);
+        // The list is shown again once the WiFi task has removed it (see landing_screen_tick).
+    }
+}
+
+void saved_close_event(lv_event_t *)
+{
+    lv_obj_add_flag(saved_overlay, LV_OBJ_FLAG_HIDDEN);
+}
+
+// One row per saved network: its name (and whether it is in use), Connect and Forget.
+void show_saved_networks()
+{
+    shown_saved_version = wifi_saved_version();
+    lv_obj_clean(saved_list);
+    const size_t count = wifi_saved_networks(saved_names, WifiMaxSaved);
+    char current[WifiSsidSize];
+    wifi_current_ssid(current, sizeof(current));
+    for (size_t i = 0; i < count; ++i) {
+        lv_obj_t *row = create_card(saved_list, 0, static_cast<int>(i) * 66, 736, 58);
+        lv_obj_set_style_pad_all(row, 0, LV_PART_MAIN);
+        lv_obj_set_style_radius(row, 10, LV_PART_MAIN);
+        const bool in_use = strcmp(current, saved_names[i]) == 0;
+        lv_obj_t *name = lv_label_create(row);
+        lv_label_set_text(name, saved_names[i]);
+        lv_obj_set_width(name, in_use ? 330 : 440);
+        lv_label_set_long_mode(name, LV_LABEL_LONG_DOT);
+        lv_obj_set_style_text_font(name, &lv_font_montserrat_20, LV_PART_MAIN);
+        lv_obj_set_style_text_color(name, Text, LV_PART_MAIN);
+        lv_obj_align(name, LV_ALIGN_LEFT_MID, 16, 0);
+        if (in_use) {
+            lv_obj_t *tag = lv_label_create(row);
+            lv_label_set_text(tag, "connected");
+            lv_obj_set_style_text_color(tag, Accent, LV_PART_MAIN);
+            lv_obj_set_style_text_font(tag, &lv_font_montserrat_16, LV_PART_MAIN);
+            lv_obj_align(tag, LV_ALIGN_LEFT_MID, 356, 0);
+        }
+        lv_obj_t *connect = create_button(row, 466, 9, 126, 40, "Connect", !in_use);
+        lv_obj_add_event_cb(connect, saved_connect_event, LV_EVENT_CLICKED, reinterpret_cast<void *>(i));
+        lv_obj_t *forget = create_button(row, 600, 9, 126, 40, "Forget", false);
+        lv_obj_set_style_text_color(lv_obj_get_child(forget, 0), Warning, LV_PART_MAIN);
+        lv_obj_add_event_cb(forget, saved_forget_event, LV_EVENT_CLICKED, reinterpret_cast<void *>(i));
+    }
+    if (!count) {
+        add_label(saved_list, 0, 8, "No saved networks yet: a network is saved once it has connected.", Muted,
+                  &lv_font_montserrat_20);
+    }
+}
+
+void create_saved_overlay()
+{
+    saved_overlay = lv_obj_create(wifi_screen);
+    lv_obj_set_pos(saved_overlay, 0, 0);
+    lv_obj_set_size(saved_overlay, 1024, 600);
+    lv_obj_remove_flag(saved_overlay, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(saved_overlay, LV_OBJ_FLAG_CLICKABLE);  // nothing under it reacts
+    lv_obj_set_style_bg_color(saved_overlay, lv_color_hex(0x000000), LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(saved_overlay, LV_OPA_60, LV_PART_MAIN);
+    lv_obj_set_style_border_width(saved_overlay, 0, LV_PART_MAIN);
+    lv_obj_set_style_radius(saved_overlay, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(saved_overlay, 0, LV_PART_MAIN);
+
+    lv_obj_t *panel = lv_obj_create(saved_overlay);
+    lv_obj_set_size(panel, 800, 520);
+    lv_obj_center(panel);
+    lv_obj_remove_flag(panel, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_bg_color(panel, Background, LV_PART_MAIN);
+    lv_obj_set_style_border_color(panel, Card, LV_PART_MAIN);
+    lv_obj_set_style_border_width(panel, 2, LV_PART_MAIN);
+    lv_obj_set_style_radius(panel, 16, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(panel, 0, LV_PART_MAIN);
+
+    add_label(panel, 32, 26, "SAVED NETWORKS", Text, &lv_font_montserrat_24);
+    char hint[96];
+    snprintf(hint, sizeof(hint), "Up to %u. The strongest one in range is used; the others when it is gone.",
+             static_cast<unsigned>(WifiMaxSaved));
+    add_label(panel, 32, 62, hint, Muted, &lv_font_montserrat_16);
+    lv_obj_t *close = create_button(panel, 618, 20, 150, 48, "Close", false);
+    lv_obj_add_event_cb(close, saved_close_event, LV_EVENT_CLICKED, nullptr);
+
+    saved_list = lv_obj_create(panel);
+    lv_obj_set_pos(saved_list, 32, 100);
+    lv_obj_set_size(saved_list, 736, 5 * 66);
+    lv_obj_remove_flag(saved_list, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_bg_opa(saved_list, LV_OPA_TRANSP, LV_PART_MAIN);
+    lv_obj_set_style_border_width(saved_list, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(saved_list, 0, LV_PART_MAIN);
+
+    lv_obj_add_flag(saved_overlay, LV_OBJ_FLAG_HIDDEN);
 }
 
 lv_obj_t *create_field(lv_obj_t *parent, int y, bool is_password)
@@ -345,19 +463,20 @@ void create_wifi_screen()
     }
 
     const WifiAction actions[] = {WifiAction::Delete, WifiAction::Space,
-                                  WifiAction::ChangeKeyboard, WifiAction::Connect,
-                                  WifiAction::Close};
-    const char *labels[] = {"Delete", "Space", "abc/ABC/#!", "Connect", "Close"};
-    const int xs[] = {32, 194, 356, 680, 842};
-    const int widths[] = {150, 150, 150, 150, 150};
-    for (size_t i = 0; i < 5; ++i) {
+                                  WifiAction::ChangeKeyboard, WifiAction::Saved,
+                                  WifiAction::Connect, WifiAction::Close};
+    const char *labels[] = {"Delete", "Space", "abc/ABC/#!", "Saved", "Connect", "Close"};
+    const int xs[] = {32, 194, 356, 518, 680, 842};
+    const int widths[] = {150, 150, 150, 150, 150, 150};
+    for (size_t i = 0; i < 6; ++i) {
         lv_obj_t *button = create_button(wifi_screen, xs[i], 510, widths[i], 52,
                                          labels[i], actions[i] == WifiAction::Connect);
         lv_obj_add_event_cb(button, wifi_action_event, LV_EVENT_CLICKED,
                             reinterpret_cast<void *>(static_cast<intptr_t>(actions[i])));
     }
     add_label(wifi_screen, 32, 576,
-              "WPA/WPA2 Personal or open WiFi / credentials saved after connection", Muted);
+              "WPA/WPA2 Personal or open WiFi / saved once connected, up to 5 networks (see Saved)", Muted);
+    create_saved_overlay();
 }
 }
 
@@ -900,6 +1019,11 @@ extern "C" void landing_screen_tick()
     update_rfid();
     if (wifi_read_status(wifi_status, sizeof(wifi_status))) {
         update_wifi_fields();
+    }
+    // The saved list follows a Forget, a new network and a change of the network in use.
+    if (saved_overlay && !lv_obj_has_flag(saved_overlay, LV_OBJ_FLAG_HIDDEN) &&
+        wifi_saved_version() != shown_saved_version) {
+        show_saved_networks();
     }
     if (sd_service_read_status(sd_status, sizeof(sd_status))) {
         update_wifi_fields();
