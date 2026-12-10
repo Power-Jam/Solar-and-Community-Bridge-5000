@@ -4,8 +4,13 @@
 #include <stdint.h>
 
 // The connection to the shop's web API (a FastAPI server, e.g. http://192.168.98.230:8000, whose
-// documentation is at /api/redoc). Its address and login (HTTP Basic) are saved in flash and set on
-// the shop dashboard (Server tab). Requests run in their own task, so the screen never waits for the network.
+// documentation is at /api/redoc). Its address and login (HTTP Basic: email and password) are saved
+// in flash and set on the shop dashboard (Server tab). The shop dashboard reads and changes the
+// shop's products, stock and orders through it.
+//
+// Every request runs in the API task, so the screen never waits for the network: the dashboard
+// asks for something (api_reload, api_add_stock, ...), and later picks up the new data
+// (api_take_data) and the outcome (api_result). After every change the task loads the data again.
 
 constexpr size_t ApiUrlSize = 96;
 constexpr size_t ApiEmailSize = 64;
@@ -17,11 +22,63 @@ struct ApiSettings {
     char password[ApiPasswordSize];
 };
 
+constexpr size_t ApiMaxProducts = 200;
+constexpr size_t ApiMaxOrders = 300;
+constexpr size_t ApiMaxOrderItems = 1500;
+constexpr size_t ApiMaxCategories = 24;
+constexpr size_t ApiNameSize = 64;
+constexpr size_t ApiCategorySize = 32;
+
+struct ApiProduct {
+    int32_t id;  // 0: a new product, not on the server yet
+    char name[ApiNameSize];
+    char category[ApiCategorySize];
+    char maker[64];
+    char description[512];
+    int32_t price;      // cents
+    int32_t unit_cost;  // cents
+    int32_t stock;
+    int32_t reorder_level;
+    bool ceremonial;
+    bool made_to_order;
+    bool active;
+};
+
+enum class ApiOrderStatus : uint8_t { Pending, Completed, Returned, Cancelled, Count };
+extern const char *const ApiOrderStatusNames[static_cast<size_t>(ApiOrderStatus::Count)];
+
+struct ApiOrderItem {
+    int32_t product_id;
+    char name[ApiNameSize];
+    int32_t price;  // cents, each
+    int32_t quantity;
+};
+
+struct ApiOrder {
+    int32_t id;
+    char customer[48];
+    char date[11];  // YYYY-MM-DD
+    ApiOrderStatus status;
+    uint16_t first_item;  // in ApiData::items
+    uint16_t item_count;
+};
+
+struct ApiData {
+    size_t product_count;
+    ApiProduct products[ApiMaxProducts];
+    size_t order_count;
+    ApiOrder orders[ApiMaxOrders];  // as the server lists them
+    size_t item_count;
+    ApiOrderItem items[ApiMaxOrderItems];
+    size_t category_count;
+    char categories[ApiMaxCategories][ApiCategorySize];
+};
+
 /** Load the saved settings and start the task. Once WiFi is up it tests the saved connection. */
 void api_init();
 /** The saved settings (the password included, for the form). */
 void api_settings(ApiSettings *settings);
-/** Save new settings and test them. False if they could not be queued. */
+/** Save new settings, test them and load the data. False if they could not be queued. */
 bool api_save_and_test(const ApiSettings &settings);
 /** Test the saved settings again. */
 bool api_test();
@@ -31,3 +88,31 @@ void api_status(char *output, size_t output_size);
 bool api_connected();
 /** Changes every time the status does, so screens know when to show it again. */
 uint32_t api_status_version();
+
+// --- The shop's data: LVGL task only ---
+
+/** Load products, orders and categories from the server. */
+bool api_reload();
+/** Add stock (positive) or take it away (negative); the server's latest stock is used. */
+bool api_add_stock(int32_t product_id, int32_t change);
+/** Set the stock to a counted number. */
+bool api_set_stock(int32_t product_id, int32_t stock);
+/** Add (id 0) or change a product. On a change, the server's own stock is kept. */
+bool api_save_product(const ApiProduct &product);
+/** Give an order a new status. */
+bool api_set_order_status(int32_t order_id, ApiOrderStatus status);
+/** Whether requests are waiting or running. */
+bool api_busy();
+
+/** Take newly loaded data, if there is any: true when api_data() changed. The data before it is
+ * freed, so nothing may keep pointers into it. */
+bool api_take_data();
+/** The latest loaded data, or nullptr before the first load. */
+const ApiData *api_data();
+/** The product with this id in the latest data, or nullptr. */
+const ApiProduct *api_find_product(int32_t id);
+
+/** The outcome of the latest request, such as "Stock saved" or "Server: ... (HTTP 422)". */
+void api_result(char *output, size_t output_size, bool *ok);
+/** Changes with every outcome. */
+uint32_t api_result_version();

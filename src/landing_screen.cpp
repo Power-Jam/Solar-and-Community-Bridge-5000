@@ -361,11 +361,11 @@ void create_wifi_screen()
 }
 }
 
-#if !DEVELOPER_MODE
-// Without developer mode the dashboards are reached from the app screens: a Dashboard button on
-// the learner's profile opens the device dashboard (sensors, WiFi, LoRa), and a Dashboard button
-// on the shop page opens the shop dashboard (item prices). Both ask for DASHBOARD_PIN first, and
-// both are only there while the selected learner is an admin.
+// The dashboards are reached from the app screens: a Dashboard button on the learner's profile
+// opens the device dashboard (sensors, WiFi, LoRa), and a Dashboard button on the shop page opens
+// the shop dashboard (item prices). Without developer mode both ask for DASHBOARD_PIN first and
+// are only there while the selected learner is an admin; in developer mode they are always there
+// and open straight away.
 namespace
 {
 const lv_color_t HomeGreen = lv_color_hex(0x2F6B45);
@@ -392,16 +392,21 @@ void close_pin_dialog()
     lv_obj_add_flag(pin_overlay, LV_OBJ_FLAG_HIDDEN);
 }
 
+void open_dashboard(PinTarget target)
+{
+    if (target == PinTarget::Shop) {
+        shop_dashboard_open();
+    } else {
+        current_screen = Screen::Dashboard;
+        lv_screen_load(landing_screen);
+    }
+}
+
 void check_pin()
 {
     if (std::strcmp(lv_textarea_get_text(pin_field), DASHBOARD_PIN) == 0) {
         close_pin_dialog();
-        if (pin_target == PinTarget::Shop) {
-            shop_dashboard_open();
-        } else {
-            current_screen = Screen::Dashboard;
-            lv_screen_load(landing_screen);
-        }
+        open_dashboard(pin_target);
     } else {
         lv_textarea_set_text(pin_field, "");
         lv_label_set_text(pin_feedback, "Wrong PIN, try again");
@@ -429,8 +434,12 @@ void open_pin_dialog(lv_event_t *event)
 {
     close_pin_dialog();
     pin_target = static_cast<PinTarget>(reinterpret_cast<uintptr_t>(lv_event_get_user_data(event)));
+#if DEVELOPER_MODE
+    open_dashboard(pin_target); // no PIN in developer mode
+#else
     lv_obj_remove_flag(pin_overlay, LV_OBJ_FLAG_HIDDEN);
     lv_obj_move_foreground(pin_overlay);
+#endif
 }
 
 void cancel_pin_dialog(lv_event_t *)
@@ -478,9 +487,11 @@ void create_dashboard_access()
         lv_obj_add_event_cb(button, open_pin_dialog, LV_EVENT_CLICKED,
                             reinterpret_cast<void *>(static_cast<uintptr_t>(buttons[i].target)));
         dashboard_buttons[i] = button;
+#if !DEVELOPER_MODE
         if (!users_current_is_admin()) {
             lv_obj_add_flag(button, LV_OBJ_FLAG_HIDDEN);
         }
+#endif
     }
     // The learner's name stops before the profile's Dashboard button; a longer one ends in "...".
     lv_obj_set_width(objects.profile_name, 324 - 16 - lv_obj_get_x(objects.profile_name));
@@ -563,7 +574,6 @@ void create_dashboard_access()
     }
 }
 }
-#endif
 
 extern "C" void landing_screen_init()
 {
@@ -750,9 +760,7 @@ extern "C" void landing_screen_init()
 
     create_wifi_screen();
     update_wifi_fields();
-#if !DEVELOPER_MODE
     create_dashboard_access();
-#endif
     lv_screen_load(landing_screen);
 }
 
