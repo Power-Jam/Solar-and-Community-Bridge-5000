@@ -1,6 +1,10 @@
 // Generated from the LevelDesign Figma file: Level 1 lesson pictures (widget, SD card file).
 {&objects.lesson_step_0_pic_0, "S:/assets/lesson1/text-you-have-no-battery.jpg"},
 {&objects.lesson_step_0_pic_1, "S:/assets/lesson1/battery-tile.jpg"},
+{&objects.lesson_step_clear_text, "S:/assets/lesson1/text-take-all-the-tiles.jpg"},
+{&objects.lesson_clear_reader_1, "S:/assets/lesson1/empty-slot-tile.jpg"},
+{&objects.lesson_clear_reader_2, "S:/assets/lesson1/empty-slot-tile.jpg"},
+{&objects.lesson_clear_reader_3, "S:/assets/lesson1/empty-slot-tile.jpg"},
 {&objects.lesson_step_1_pic_0, "S:/assets/lesson1/plus.jpg"},
 {&objects.lesson_step_1_pic_1, "S:/assets/lesson1/arrow.jpg"},
 {&objects.lesson_step_1_pic_2, "S:/assets/lesson1/solar-panel.jpg"},

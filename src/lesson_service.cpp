@@ -17,34 +17,39 @@
 namespace
 {
 constexpr int32_t LessonLevel = 1;
-constexpr int32_t SunQuestion = 1;      // "What do you need to charge a battery?"
+// "Take all the tiles off the readers!" before each question (one EEZ panel shows on both steps),
+// so the questions start with clear readers; see check_clear().
+constexpr int32_t ClearStep = 1;
+constexpr int32_t SunQuestion = 2;      // "What do you need to charge a battery?"
+constexpr int32_t CloudClearStep = 7;
 // "What would you use your battery charge for?": every tile is right and picks the story
-// (lessonChoice). It goes straight on to step 7, without KEEP UP, whose last tile shows the pick;
-// the story starts at step 8.
-// After every story the learner comes back to the question; a story that is done is no longer
-// shown, so it can't be picked again. Once all three are done there is no button: after a moment
-// a reward overlay with the coins and confetti shows, and when it closes the level is completed.
-constexpr int32_t CloudQuestion = 6;
-constexpr int32_t CloudAnswer = 7;
-constexpr int32_t LastStoryStep = 11;
+// (lessonChoice). It goes straight on to step 9, without KEEP UP, whose last tile shows the pick;
+// the story starts at step 10.
+// After every story the learner comes back to the question (through the clear step); a story that
+// is done is no longer shown, so it can't be picked again. Once all three are done there is no
+// button: after a moment a reward overlay with the coins and confetti shows, and when it closes
+// the level is completed.
+constexpr int32_t CloudQuestion = 8;
+constexpr int32_t CloudAnswer = 9;
+constexpr int32_t LastStoryStep = 13;  // the EEZ flow completes the level on this step's Next
 constexpr uint8_t AllStories = 0b111;
 constexpr int32_t RewardCoins = 10;      // what onCompleteClick in the EEZ flow adds
 constexpr uint32_t RewardDelayMs = 500; // on the empty question before the overlay shows
 constexpr uint32_t RewardShowMs = 4000;  // before the overlay closes by itself (a tap closes it sooner)
 constexpr uint32_t ConfettiCount = 40;
-// The last tile of step 7 for lessonChoice 1 (battery), 2 (lightbulb) and 3 (house).
+// The last tile of step 9 for lessonChoice 1 (battery), 2 (lightbulb) and 3 (house).
 const char *const PickPictures[] = {
     "S:/assets/lesson1/battery-full-tile.jpg",
     "S:/assets/lesson1/lightbulb-tile.jpg",
     "S:/assets/lesson1/house-tile-3.jpg",
 };
 // Steps that move on by themselves, so the run plays as one flow with Next only on its last step:
-// the charging run (steps 3-5). The stories (steps 8-11) use Next on every step.
+// the charging run (steps 4-6). The stories (steps 10-13) use Next on every step.
 struct AutoRun {
     int32_t first;
     int32_t last;  // the step that gets Next
 };
-constexpr AutoRun AutoRuns[] = {{3, 5}};
+constexpr AutoRun AutoRuns[] = {{4, 6}};
 constexpr uint32_t AutoStepMs = 1800;
 constexpr uint32_t KeepUpMs = 1400;
 constexpr uint32_t NextDelayMs = 800;   // as in Figma: Next appears after 0.8 s, in 0.3 s
@@ -143,6 +148,11 @@ bool is_question(int32_t step)
     return step == SunQuestion || step == CloudQuestion;
 }
 
+bool is_clear_step(int32_t step)
+{
+    return step == ClearStep || step == CloudClearStep;
+}
+
 bool is_auto(int32_t step)
 {
     for (const AutoRun &run : AutoRuns) {
@@ -170,10 +180,10 @@ void auto_done(lv_timer_t *timer)
     }
 }
 
-void start_auto(int32_t step)
+void start_auto(int32_t step, uint32_t delay_ms = AutoStepMs)
 {
     stop_auto();
-    auto_timer = lv_timer_create(auto_done, AutoStepMs, reinterpret_cast<void *>(static_cast<intptr_t>(step)));
+    auto_timer = lv_timer_create(auto_done, delay_ms,reinterpret_cast<void *>(static_cast<intptr_t>(step)));
     lv_timer_set_repeat_count(auto_timer, 1);
 }
 
@@ -517,14 +527,17 @@ void check_readers(int32_t step)
         }
     }
     // Every reader is judged on its own: a wrong piece turns red at once, whatever lies on the
-    // other readers, and stays red while it lies there.
+    // other readers, and stays red while it lies there. That includes the tile of a story already
+    // done, so it can't be picked again.
     const Tile *choice = nullptr;
     for (const Tile &tile : tiles) {
         if (tile.step == step && tile.piece == now[hole]) {
             choice = &tile;
         }
     }
-    const bool wrong_answer = now[hole] != RfidPiece::None && (!choice || choice->answer == Answer::Wrong);
+    const bool story_done = choice && choice->story && (done_stories & (1u << (choice->story - 1)));
+    const bool wrong_answer =
+        now[hole] != RfidPiece::None && (!choice || choice->answer == Answer::Wrong || story_done);
     for (uint8_t i = 0; i < ReaderCount; ++i) {
         const bool wrong = i == hole ? wrong_answer
                                      : now[i] != RfidPiece::None && now[i] != question->pieces[i];
@@ -548,6 +561,60 @@ void check_readers(int32_t step)
         answer(*choice, arrive_ms[hole]);
     } else {
         stop_answer();  // a side piece was lifted while the answer was flying in
+    }
+}
+
+const char *const EmptySlot = "S:/assets/lesson1/empty-slot-tile.jpg";
+lv_obj_t *const *const clear_pictures[ReaderCount] = {
+    &objects.lesson_clear_reader_1, &objects.lesson_clear_reader_2, &objects.lesson_clear_reader_3};
+RfidPiece clear_pieces[ReaderCount];
+int8_t clear_shown = -1;  // whether the readers were empty last tick; -1 when the step just appeared
+constexpr uint32_t ClearedMs = 800;  // empty readers: on to the question after this
+
+bool readers_clear()
+{
+    for (uint8_t i = 0; i < ReaderCount; ++i) {
+        if (rfid_piece_on(i + 1) != RfidPiece::None) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The clear step: the picture above each reader shows the tile still lying on it, red until it is
+// lifted (pops when one is lifted or placed), or an empty slot. There is no Next: once all three
+// readers are empty it goes on by itself after a moment; a tile placed again stops that.
+// With the readers already empty the step is skipped (see on_next_clicked).
+// Set every tick, because a Reload puts the generated pictures back.
+void check_clear(int32_t step)
+{
+    bool clear = true;
+    for (uint8_t i = 0; i < ReaderCount; ++i) {
+        const RfidPiece piece = rfid_piece_on(i + 1);
+        lv_obj_t *picture = *clear_pictures[i];
+        const char *file = piece == RfidPiece::None ? EmptySlot : piece_picture(piece);
+        show_file(picture, file ? file : Questionmark);  // an unknown tag shows as "?"
+        if (clear_shown >= 0 && piece != clear_pieces[i]) {
+            pop(picture);
+        }
+        const bool lying = piece != RfidPiece::None;
+        if (lying && !lesson_effects_is_wrong(picture)) {
+            lesson_effects_wrong(picture, true);
+        } else if (!lying && lesson_effects_is_wrong(picture)) {
+            lesson_effects_clear_wrong(picture);
+        }
+        clear_pieces[i] = piece;
+        if (piece != RfidPiece::None) {
+            clear = false;
+        }
+    }
+    if (clear_shown != static_cast<int8_t>(clear)) {
+        clear_shown = clear;
+        if (clear) {
+            start_auto(step, ClearedMs);
+        } else {
+            stop_auto();
+        }
     }
 }
 
@@ -578,15 +645,20 @@ bool all_done_on_question(int32_t step)
 
 // The flow's Next runs after this handler (in the next flow tick): it completes the level on
 // LastStoryStep and adds 1 to currentPanel on every other step. So the end of a story is moved
-// to the step before the question, and the reward's click on the question to LastStoryStep.
+// to the step before the clear step, and the reward's click on the question to LastStoryStep.
+// With the readers already empty, Next before a clear step skips it, so it never shows; after the
+// last story it is skipped too, as the question then only shows the reward.
 void on_next_clicked(lv_event_t *)
 {
     if (flow_int(FLOW_GLOBAL_VARIABLE_CURRENT_LEVEL) != LessonLevel) {
         return;
     }
     const int32_t step = flow_int(FLOW_GLOBAL_VARIABLE_CURRENT_PANEL);
-    if (step == LastStoryStep) {
-        set_flow_int(FLOW_GLOBAL_VARIABLE_CURRENT_PANEL, CloudQuestion - 1);
+    if (is_clear_step(step + 1) && readers_clear()) {
+        set_flow_int(FLOW_GLOBAL_VARIABLE_CURRENT_PANEL, step + 1);
+    } else if (step == LastStoryStep) {
+        const bool skip_clear = !stories_left() || readers_clear();
+        set_flow_int(FLOW_GLOBAL_VARIABLE_CURRENT_PANEL, skip_clear ? CloudClearStep : CloudClearStep - 1);
     } else if (all_done_on_question(step)) {
         set_flow_int(FLOW_GLOBAL_VARIABLE_CURRENT_PANEL, LastStoryStep);
     }
@@ -783,7 +855,7 @@ void start_reward()
 
 // Every step's panel, in step order; EEZ shows one at a time.
 lv_obj_t *const *const step_panels[] = {
-    &objects.lesson_step_0, &objects.lesson_step_1, &objects.lesson_step_2, &objects.lesson_step_3,
+    &objects.lesson_step_0, &objects.lesson_step_clear, &objects.lesson_step_1, &objects.lesson_step_2, &objects.lesson_step_3,
     &objects.lesson_step_4, &objects.lesson_step_5, &objects.lesson_step_6, &objects.lesson_step_7,
     &objects.lesson_branch_1_0, &objects.lesson_branch_1_1, &objects.lesson_branch_1_2, &objects.lesson_branch_1_3,
     &objects.lesson_branch_2_0, &objects.lesson_branch_2_1, &objects.lesson_branch_2_2, &objects.lesson_branch_2_3,
@@ -806,7 +878,7 @@ int32_t story_count()
     return __builtin_popcount(done_stories);
 }
 
-// How far the learner is: steps 0-7 are the first 40 %, each story the next 20 %.
+// How far the learner is: steps 0-9 are the first 40 %, each story the next 20 %.
 int32_t progress(int32_t step)
 {
     constexpr int32_t IntroShare = 40;
@@ -816,7 +888,7 @@ int32_t progress(int32_t step)
     if (stories == 0) {
         return (step + 1) * IntroShare / (CloudAnswer + 1);
     }
-    if (step == CloudQuestion) {
+    if (step == CloudClearStep || step == CloudQuestion) {
         return IntroShare + stories * StoryShare;
     }
     if (step == CloudAnswer) {
@@ -825,7 +897,7 @@ int32_t progress(int32_t step)
     return IntroShare + (stories - 1) * StoryShare + (step - CloudAnswer) * StoryShare / StorySteps;
 }
 
-// Checked every tick on step 7, because a Reload puts the generated picture back.
+// Checked every tick on step 9, because a Reload puts the generated picture back.
 void show_pick()
 {
     const int32_t story = flow_int(FLOW_GLOBAL_VARIABLE_LESSON_CHOICE);
@@ -910,6 +982,12 @@ void lesson_tick()
             start_auto(step);
             return;
         }
-        show_next(level == LessonLevel && is_question(step));
+        if (level == LessonLevel && is_clear_step(step)) {
+            clear_shown = -1;  // check_clear() below moves on once the readers are empty
+        }
+        show_next(level == LessonLevel && (is_question(step) || is_clear_step(step)));
+    }
+    if (level == LessonLevel && is_clear_step(step)) {
+        check_clear(step);
     }
 }
