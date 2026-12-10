@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// The connection to the shop's web API (a FastAPI server, e.g. http://192.168.98.230:8000, whose
+// The connection to the shop's web API (a FastAPI server, e.g. http://192.168.1.10:8000, whose
 // documentation is at /api/redoc). Its address and login (HTTP Basic: email and password) are saved
 // in flash and set on the shop dashboard (Server tab). The shop dashboard reads and changes the
 // shop's products, stock and orders through it.
@@ -17,7 +17,7 @@ constexpr size_t ApiEmailSize = 64;
 constexpr size_t ApiPasswordSize = 64;
 
 struct ApiSettings {
-    char url[ApiUrlSize];  // without a trailing slash, e.g. "http://192.168.98.230:8000"
+    char url[ApiUrlSize];  // without a trailing slash, e.g. "http://192.168.1.10:8000"
     char email[ApiEmailSize];  // the login is an email address
     char password[ApiPasswordSize];
 };
@@ -116,10 +116,15 @@ const ApiData *api_data();
 /** The product with this id in the latest data, or nullptr. */
 const ApiProduct *api_find_product(int32_t id);
 
-/** Add a line to the API log (and the serial port), printf-style. Any task. */
+/** Add a line to the API log (and the serial port), printf-style. Any task. api_warn and
+ * api_error mark the line as a warning (something to look at) or an error (something failed). */
 void api_log(const char *format, ...) __attribute__((format(printf, 1, 2)));
-/** The latest log lines, oldest first, one per line. */
-void api_log_text(char *output, size_t output_size);
+void api_warn(const char *format, ...) __attribute__((format(printf, 1, 2)));
+void api_error(const char *format, ...) __attribute__((format(printf, 1, 2)));
+/** The latest log lines, oldest first, one per line. With colours ("RRGGBB"), warnings and errors
+ * are wrapped in LVGL's recolour commands ("#RRGGBB text#") for a label with recolouring on. */
+void api_log_text(char *output, size_t output_size, const char *warning_color = nullptr,
+                  const char *error_color = nullptr);
 /** Changes with every new log line. */
 uint32_t api_log_version();
 

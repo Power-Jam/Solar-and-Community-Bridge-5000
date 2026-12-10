@@ -143,11 +143,11 @@ uint16_t *decode(const uint8_t *jpeg_data, size_t size, int32_t id)
     const uint32_t started = millis();
     JPEGDEC *jpeg = decoder();
     if (!jpeg || !jpeg->openRAM(const_cast<uint8_t *>(jpeg_data), static_cast<int>(size), draw_block)) {
-        api_log("Photo #%ld: not a JPEG", static_cast<long>(id));
+        api_warn("Photo of product %ld: not a JPEG", static_cast<long>(id));
         return nullptr;
     }
     if (jpeg->getJPEGType() != JPEG_MODE_BASELINE) {
-        api_log("Photo #%ld: progressive JPEG, not supported", static_cast<long>(id));
+        api_warn("Photo of product %ld: progressive JPEG, not supported", static_cast<long>(id));
         jpeg->close();
         return nullptr;
     }
@@ -160,7 +160,7 @@ uint16_t *decode(const uint8_t *jpeg_data, size_t size, int32_t id)
     const int divisor = 1 << scale;
     Decoded image{nullptr, (jpeg->getWidth() + divisor - 1) / divisor, (jpeg->getHeight() + divisor - 1) / divisor};
     if (image.width <= 0 || image.height <= 0 || image.width * image.height > MaxDecodedPixels) {
-        api_log("Photo #%ld: %dx%d is too large", static_cast<long>(id), jpeg->getWidth(), jpeg->getHeight());
+        api_warn("Photo of product %ld: %dx%d is too large", static_cast<long>(id), jpeg->getWidth(), jpeg->getHeight());
         jpeg->close();
         return nullptr;
     }
@@ -183,10 +183,10 @@ uint16_t *decode(const uint8_t *jpeg_data, size_t size, int32_t id)
     if (photos) {
         cover(image, photos, ProductCardPhotoWidth, ProductCardPhotoHeight);
         cover(image, photos + CardPixels, ProductPopupPhotoWidth, ProductPopupPhotoHeight);
-        api_log("Photo #%ld: %dx%d, decoded at 1/%d in %u ms", static_cast<long>(id), jpeg->getWidth(),
+        api_log("Photo of product %ld: %dx%d, decoded at 1/%d in %u ms", static_cast<long>(id), jpeg->getWidth(),
                 jpeg->getHeight(), divisor, static_cast<unsigned>(millis() - started));
     } else {
-        api_log("Photo #%ld: decoding failed", static_cast<long>(id));
+        api_error("Photo of product %ld: decoding failed", static_cast<long>(id));
     }
     heap_caps_free(image.pixels);
     return photos;
@@ -248,8 +248,14 @@ void product_images_failed(int32_t product_id, bool try_again)
     Entry *entry = find(product_id);
     if (entry && !entry->ready) {
         entry->waiting = try_again && ++entry->attempts < MaxAttempts;
-        api_log("Photo #%ld: %s", static_cast<long>(product_id),
-                !try_again ? "none on the server" : entry->waiting ? "will try again" : "gave up after 3 tries");
+        if (!try_again) {
+            api_warn("Photo of product %ld: none on the server", static_cast<long>(product_id));
+        } else if (entry->waiting) {
+            api_warn("Photo of product %ld: download failed, will try again", static_cast<long>(product_id));
+        } else {
+            api_error("Photo of product %ld: gave up after %u tries", static_cast<long>(product_id),
+                      static_cast<unsigned>(MaxAttempts));
+        }
     }
 }
 

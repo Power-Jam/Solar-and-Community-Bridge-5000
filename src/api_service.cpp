@@ -27,7 +27,6 @@ const char *const ApiOrderStatusNames[static_cast<size_t>(ApiOrderStatus::Count)
 
 namespace
 {
-constexpr const char *DefaultUrl = "http://192.168.98.230:8000";
 constexpr uint16_t TimeoutMs = 8000;
 constexpr size_t QueueLength = 6;
 
@@ -70,7 +69,9 @@ public:
 
 constexpr size_t LogLines = 80;
 constexpr size_t LogLineSize = 120;
+enum class LogLevel : uint8_t { Info, Warning, Error };
 char log_lines[LogLines][LogLineSize];
+LogLevel log_levels[LogLines];
 size_t log_next = 0;   // where the next line goes
 size_t log_count = 0;
 volatile uint32_t log_version = 0;
@@ -100,7 +101,17 @@ const char *op_name(Op op)
     }
 }
 
-void publish(const char *text, bool connected = false)
+void add_log_line(LogLevel level, const char *format, va_list arguments);
+
+void log_at(LogLevel level, const char *format, ...)
+{
+    va_list arguments;
+    va_start(arguments, format);
+    add_log_line(level, format, arguments);
+    va_end(arguments);
+}
+
+void publish(const char *text, bool connected = false, LogLevel level = LogLevel::Info)
 {
     {
         Locked locked;
@@ -108,7 +119,7 @@ void publish(const char *text, bool connected = false)
         status_connected = connected;
         ++status_version;
     }
-    api_log("Status: %s", text);
+    log_at(level, "Status: %s", text);
 }
 
 void report(const char *text, bool ok)
@@ -119,7 +130,7 @@ void report(const char *text, bool ok)
         result_ok = ok;
         ++result_version;
     }
-    api_log("%s %s", ok ? "OK:" : "FAILED:", text);
+    log_at(ok ? LogLevel::Info : LogLevel::Error, "%s %s", ok ? "OK:" : "FAILED:", text);
 }
 
 ApiSettings settings_now()
@@ -210,17 +221,19 @@ int request(const char *method, const char *path, const char *payload, Body &bod
     http.end();
     const uint32_t took = millis() - started;
     if (code > 0) {
+        // 4xx and 5xx failed; anything else that is not 2xx is worth a look.
+        const LogLevel level = code >= 400 ? LogLevel::Error : code >= 300 ? LogLevel::Warning : LogLevel::Info;
         const size_t bytes = body.length();
         if (bytes >= 1024) {
-            api_log("%s %s -> %d, %u KB in %u ms", method, path, code, static_cast<unsigned>((bytes + 512) / 1024),
-                    static_cast<unsigned>(took));
+            log_at(level, "%s %s -> %d, %u KB in %u ms", method, path, code,
+                   static_cast<unsigned>((bytes + 512) / 1024), static_cast<unsigned>(took));
         } else {
-            api_log("%s %s -> %d, %u bytes in %u ms", method, path, code, static_cast<unsigned>(bytes),
-                    static_cast<unsigned>(took));
+            log_at(level, "%s %s -> %d, %u bytes in %u ms", method, path, code, static_cast<unsigned>(bytes),
+                   static_cast<unsigned>(took));
         }
     } else {
-        api_log("%s %s -> no answer (%s) after %u ms", method, path, HTTPClient::errorToString(code).c_str(),
-                static_cast<unsigned>(took));
+        log_at(LogLevel::Error, "%s %s -> no answer (%s) after %u ms", method, path,
+               HTTPClient::errorToString(code).c_str(), static_cast<unsigned>(took));
     }
     return code;
 }
@@ -428,11 +441,11 @@ bool test()
 {
     const ApiSettings settings = settings_now();
     if (!settings.url[0]) {
-        publish("Not configured / set the server address");
+        publish("Not configured / set the server address", false, LogLevel::Warning);
         return false;
     }
     if (!wifi_up()) {
-        publish("No WiFi / connect to WiFi first");
+        publish("No WiFi / connect to WiFi first", false, LogLevel::Warning);
         return false;
     }
     publish("Connecting...");
@@ -452,7 +465,7 @@ bool test()
     } else {
         snprintf(text, sizeof(text), "Server not reachable (%s)", HTTPClient::errorToString(code).c_str());
     }
-    publish(text, code == 200);
+    publish(text, code == 200, code == 200 ? LogLevel::Info : LogLevel::Error);
     return code == 200;
 }
 
@@ -652,14 +665,20 @@ void api_init()
     if (!storage_ready || preferences.getBytes("settings", &saved, sizeof(saved)) != sizeof(saved) ||
         saved.url[ApiUrlSize - 1] || saved.email[ApiEmailSize - 1] || saved.password[ApiPasswordSize - 1]) {
         saved = ApiSettings{};
-        strlcpy(saved.url, DefaultUrl, sizeof(saved.url));
+        // Nothing saved yet: no address either, it is set on the dashboard's Server tab.
     }
     if (!lock || !commands || xTaskCreate(api_task, "api", 12288, nullptr, 1, nullptr) != pdPASS) {
         Serial.println("[API] Unable to start the API task");
         commands = nullptr;
         return;
     }
-    publish(saved.email[0] ? "Waiting for WiFi..." : "Not configured / set the email and password");
+    if (!saved.url[0]) {
+        publish("Not configured / set the server address", false, LogLevel::Warning);
+    } else if (saved.email[0]) {
+        publish("Waiting for WiFi...");
+    } else {
+        publish("Not configured / set the email and password", false, LogLevel::Warning);
+    }
 }
 
 void api_settings(ApiSettings *settings)
@@ -684,7 +703,7 @@ bool api_save_and_test(const ApiSettings &settings)
         copy = saved;
     }
     if (storage_ready && preferences.putBytes("settings", &copy, sizeof(copy)) != sizeof(copy)) {
-        publish("Saving the settings failed");
+        publish("Saving the settings failed", false, LogLevel::Error);
     }
     return api_test();
 }
@@ -759,7 +778,9 @@ bool api_busy()
     return working || (commands && uxQueueMessagesWaiting(commands) > 0);
 }
 
-void api_log(const char *format, ...)
+namespace
+{
+void add_log_line(LogLevel level, const char *format, va_list arguments)
 {
     char line[LogLineSize];
     struct tm local {};
@@ -772,14 +793,19 @@ void api_log(const char *format, ...)
         length = static_cast<size_t>(snprintf(line, sizeof(line), "+%lu.%lus ", static_cast<unsigned long>(ms / 1000),
                                               static_cast<unsigned long>(ms % 1000 / 100)));
     }
-    va_list arguments;
-    va_start(arguments, format);
     vsnprintf(line + length, sizeof(line) - length, format, arguments);
-    va_end(arguments);
-    Serial.printf("[API] %s\n", line);
+    // A "#" would start a colour command in the terminal.
+    for (char *c = line; *c; ++c) {
+        if (*c == '#') {
+            *c = ' ';
+        }
+    }
+    Serial.printf("[API] %s%s\n", level == LogLevel::Error ? "ERROR " : level == LogLevel::Warning ? "WARNING " : "",
+                  line);
 
     xSemaphoreTake(log_mutex(), portMAX_DELAY);
     strlcpy(log_lines[log_next], line, LogLineSize);
+    log_levels[log_next] = level;
     log_next = (log_next + 1) % LogLines;
     if (log_count < LogLines) {
         ++log_count;
@@ -787,8 +813,33 @@ void api_log(const char *format, ...)
     ++log_version;
     xSemaphoreGive(log_mutex());
 }
+}
 
-void api_log_text(char *output, size_t output_size)
+void api_log(const char *format, ...)
+{
+    va_list arguments;
+    va_start(arguments, format);
+    add_log_line(LogLevel::Info, format, arguments);
+    va_end(arguments);
+}
+
+void api_warn(const char *format, ...)
+{
+    va_list arguments;
+    va_start(arguments, format);
+    add_log_line(LogLevel::Warning, format, arguments);
+    va_end(arguments);
+}
+
+void api_error(const char *format, ...)
+{
+    va_list arguments;
+    va_start(arguments, format);
+    add_log_line(LogLevel::Error, format, arguments);
+    va_end(arguments);
+}
+
+void api_log_text(char *output, size_t output_size, const char *warning_color, const char *error_color)
 {
     if (!output_size) {
         return;
@@ -798,8 +849,14 @@ void api_log_text(char *output, size_t output_size)
     size_t used = 0;
     const size_t first = (log_next + LogLines - log_count) % LogLines;
     for (size_t i = 0; i < log_count && used + 1 < output_size; ++i) {
-        const int written = snprintf(output + used, output_size - used, "%s%s", i ? "\n" : "",
-                                     log_lines[(first + i) % LogLines]);
+        const size_t index = (first + i) % LogLines;
+        const char *color = log_levels[index] == LogLevel::Error     ? error_color
+                            : log_levels[index] == LogLevel::Warning ? warning_color
+                                                                     : nullptr;
+        const int written = color ? snprintf(output + used, output_size - used, "%s#%s %s#", i ? "\n" : "", color,
+                                             log_lines[index])
+                                  : snprintf(output + used, output_size - used, "%s%s", i ? "\n" : "",
+                                             log_lines[index]);
         if (written < 0) {
             break;
         }

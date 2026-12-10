@@ -154,7 +154,11 @@ void show_header(const Column *columns, size_t count)
 // own messages; there is no message line at the top.
 void show_message(const char *text, bool good)
 {
-    api_log("%s %s", good ? "Dashboard:" : "Dashboard, FAILED:", text);
+    if (good) {
+        api_log("Dashboard: %s", text);
+    } else {
+        api_warn("Dashboard: %s", text);
+    }
 }
 
 const char *number(int32_t value, char *text, size_t size)
@@ -401,10 +405,13 @@ void on_server_edit(lv_event_t *);
 lv_obj_t *server_status;  // in the Server tab's list while it shows
 lv_timer_t *status_timer;
 uint32_t shown_api_version = UINT32_MAX;
+// The terminal's colours: everything else in its green, warnings in amber, errors in red.
+const char *const TerminalWarning = "F2C14E";
+const char *const TerminalError = "FF6B6B";
 lv_obj_t *terminal;        // in the Server tab's list while it shows
 lv_obj_t *terminal_text;
 uint32_t shown_log_version = UINT32_MAX;
-char log_text[80 * 120];
+char log_text[80 * (120 + 12)];  // 80 lines, each with room for its colour command
 uint32_t shown_result_version = 0;
 uint32_t shown_data_version = 0;
 bool data_waiting = false;  // new data came while a form was open
@@ -438,7 +445,7 @@ void show_terminal()
         return;
     }
     const bool at_bottom = lv_obj_get_scroll_bottom(terminal) <= 8;
-    api_log_text(log_text, sizeof(log_text));
+    api_log_text(log_text, sizeof(log_text), TerminalWarning, TerminalError);
     lv_label_set_text(terminal_text, log_text[0] ? log_text : "Nothing yet.");
     shown_log_version = api_log_version();
     if (at_bottom) {
@@ -481,6 +488,7 @@ void show_server()
     terminal_text = add_label(terminal, "", lv_color_hex(0x9BE7B0), &lv_font_unscii_8);
     lv_obj_set_width(terminal_text, ListWidth - 20);
     lv_label_set_long_mode(terminal_text, LV_LABEL_LONG_WRAP);
+    lv_label_set_recolor(terminal_text, true);
     lv_obj_scroll_to_y(terminal, LV_COORD_MAX, LV_ANIM_OFF);
     show_terminal();
     lv_label_set_text(summary, "The shop's web server. Edit sets its address and login; Test logs in again.");
@@ -1172,7 +1180,7 @@ void on_server_save(lv_event_t *)
     strlcpy(settings.email, lv_textarea_get_text(server_email), sizeof(settings.email));
     strlcpy(settings.password, lv_textarea_get_text(server_password), sizeof(settings.password));
     if (strncmp(settings.url, "http://", 7) != 0) {
-        lv_label_set_text(form_feedback, "The address starts with http://, such as http://192.168.98.230:8000");
+        lv_label_set_text(form_feedback, "The address starts with http://, such as http://192.168.1.10:8000");
         return;
     }
     if (!strchr(settings.email, '@')) {
