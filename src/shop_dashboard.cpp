@@ -1,5 +1,6 @@
 #include "shop_dashboard.h"
 
+#include "api_service.h"
 #include "craft_store.h"
 #include "eez-flow.h"
 #include "screens.h"
@@ -17,6 +18,7 @@
 //   Low stock  the products at or below their reorder level, furthest below first.
 //   Products   every product; tap one to edit it (also to deactivate it), or add one.
 //   Orders     every order with its status; changing the status puts stock back or takes it.
+//   Server     the shop's web API: its address and login, and whether they work (api_service).
 // Every change is written to the files in craft/ at once (see craft_store.h).
 namespace
 {
@@ -29,8 +31,8 @@ const lv_color_t Muted = lv_color_hex(0x5E6F66);
 const lv_color_t Warning = lv_color_hex(0xB0202A);
 const lv_color_t Amber = lv_color_hex(0xC77B12);
 
-enum Tab : uint32_t { StockTab, LowStockTab, ProductsTab, OrdersTab, TabCount };
-const char *const TabButtons[] = {"Stock", "Low stock", "Products", "Orders", ""};
+enum Tab : uint32_t { StockTab, LowStockTab, ProductsTab, OrdersTab, ServerTab, TabCount };
+const char *const TabButtons[] = {"Stock", "Low stock", "Products", "Orders", "Server", ""};
 
 constexpr int32_t ListX = 40;
 constexpr int32_t ListWidth = 944;
@@ -385,6 +387,66 @@ void show_orders(const CraftStore &store)
 void on_new_stock(lv_event_t *);
 void on_adjust(lv_event_t *);
 void on_add_product(lv_event_t *);
+void on_server_edit(lv_event_t *);
+
+// --- Server tab ---
+
+lv_obj_t *server_status;  // in the Server tab's list while it shows
+lv_timer_t *status_timer;
+uint32_t shown_api_version = UINT32_MAX;
+
+void show_server_status()
+{
+    if (!server_status) {
+        return;
+    }
+    char text[160];
+    api_status(text, sizeof(text));
+    lv_label_set_text(server_status, text);
+    lv_obj_set_style_text_color(server_status, api_connected() ? Green : Warning, LV_PART_MAIN);
+    shown_api_version = api_status_version();
+}
+
+void on_server_test(lv_event_t *)
+{
+    if (!api_test()) {
+        show_message("Unable to start the connection test.", false);
+    }
+}
+
+const Column ServerColumns[] = {{12, 200, "Setting", false}, {220, 700, "Value", false}};
+
+void show_server()
+{
+    show_header(ServerColumns, 2);
+    ApiSettings settings{};
+    api_settings(&settings);
+    char stars[ApiPasswordSize];
+    const size_t length = strlen(settings.password);
+    memset(stars, '*', length);
+    stars[length] = '\0';
+    const char *const names[] = {"Server address", "Email", "Password", "Connection"};
+    const char *const values[] = {settings.url, settings.email[0] ? settings.email : "-",
+                                  length ? stars : "-", ""};
+    for (size_t i = 0; i < 4; ++i) {
+        lv_obj_t *row = add_row(i);
+        add_cell(row, 12, 200, names[i], false, Muted);
+        lv_obj_t *value = add_cell(row, 220, 700, values[i], false, Text, &lv_font_montserrat_20);
+        if (i == 3) {
+            server_status = value;
+        }
+    }
+    show_server_status();
+    lv_label_set_text(summary, "The shop's web server. Edit sets its address and login; Test logs in again.");
+}
+
+// While the Server tab shows, the connection status follows the test.
+void on_status_timer(lv_timer_t *)
+{
+    if (screen && tab == ServerTab && api_status_version() != shown_api_version) {
+        show_server_status();
+    }
+}
 
 // The buttons right of the tabs, for what the tab can do.
 void show_actions()
@@ -402,13 +464,22 @@ void show_actions()
         actions[0] = add_button(screen, 834, 88, 150, 48, LV_SYMBOL_PLUS " New stock", true, on_new_stock);
     } else if (tab == ProductsTab) {
         actions[0] = add_button(screen, 764, 88, 220, 48, LV_SYMBOL_PLUS " Add product", true, on_add_product);
+    } else if (tab == ServerTab) {
+        actions[0] = add_button(screen, 664, 88, 150, 48, LV_SYMBOL_EDIT " Edit", true, on_server_edit);
+        actions[1] = add_button(screen, 826, 88, 158, 48, LV_SYMBOL_REFRESH " Test", false, on_server_test);
     }
 }
 
 void show_tab()
 {
     lv_obj_clean(list);
+    server_status = nullptr;
     show_actions();
+    if (tab == ServerTab) {
+        // Not one of the shop's records: shown also while they are still loading.
+        show_server();
+        return;
+    }
     const CraftStore *store = craft_store();
     if (!store) {
         lv_obj_clean(header);
@@ -449,6 +520,9 @@ void on_tab(lv_event_t *)
 void on_close(lv_event_t *)
 {
     eez_flow_set_screen(SCREEN_ID_SHOP_PAGE, LV_SCR_LOAD_ANIM_NONE, 0, 0);
+    lv_timer_delete(status_timer);
+    status_timer = nullptr;
+    server_status = nullptr;
     lv_obj_delete_async(screen);
     screen = nullptr;
 }
@@ -924,6 +998,60 @@ void on_adjust(lv_event_t *)
     lv_keyboard_set_textarea(keyboard, stock_amount);
     lv_keyboard_set_mode(keyboard, LV_KEYBOARD_MODE_NUMBER);
 }
+
+// --- Server form ---
+
+lv_obj_t *server_url;
+lv_obj_t *server_email;
+lv_obj_t *server_password;
+
+void on_server_save(lv_event_t *)
+{
+    ApiSettings settings{};
+    strlcpy(settings.url, lv_textarea_get_text(server_url), sizeof(settings.url));
+    strlcpy(settings.email, lv_textarea_get_text(server_email), sizeof(settings.email));
+    strlcpy(settings.password, lv_textarea_get_text(server_password), sizeof(settings.password));
+    if (strncmp(settings.url, "http://", 7) != 0) {
+        lv_label_set_text(form_feedback, "The address starts with http://, such as http://192.168.98.230:8000");
+        return;
+    }
+    if (!strchr(settings.email, '@')) {
+        lv_label_set_text(form_feedback, "Fill in the email address of the login (the @ is under the 1# key).");
+        return;
+    }
+    if (!api_save_and_test(settings)) {
+        lv_label_set_text(form_feedback, "Unable to start the connection test.");
+        return;
+    }
+    finish_form("Saved: testing the connection...");
+}
+
+// Any character may be in a login, commas too: the CSV filter is not wanted here.
+lv_obj_t *add_login_field(int32_t x, int32_t y, int32_t width, const char *label, const char *text,
+                          size_t max_length)
+{
+    lv_obj_t *field = add_field(x, y, width, label, text, false, max_length);
+    lv_obj_remove_event_cb(field, on_text_insert);
+    return field;
+}
+
+void on_server_edit(lv_event_t *)
+{
+    if (form) {
+        return;
+    }
+    ApiSettings settings{};
+    api_settings(&settings);
+    open_form("Shop server", "The shop's web API (FastAPI) and its login. Save tests the connection at once.",
+              on_server_save);
+    server_url = add_login_field(40, 84, 560, "Server address", settings.url, ApiUrlSize - 1);
+    server_email = add_login_field(620, 84, 364, "Email", settings.email, ApiEmailSize - 1);
+    lv_textarea_set_placeholder_text(server_email, "name@example.com");
+    server_password = add_login_field(40, 180, 560, "Password", settings.password, ApiPasswordSize - 1);
+    lv_textarea_set_password_mode(server_password, true);
+    lv_obj_add_state(server_url, LV_STATE_FOCUSED);
+    lv_keyboard_set_textarea(keyboard, server_url);
+}
 }
 
 void shop_dashboard_open()
@@ -958,7 +1086,7 @@ void shop_dashboard_open()
     lv_buttonmatrix_set_button_ctrl(tabs, tab, LV_BUTTONMATRIX_CTRL_CHECKED);
     lv_buttonmatrix_set_selected_button(tabs, tab);
     lv_obj_set_pos(tabs, 32, 82);
-    lv_obj_set_size(tabs, 620, 60);
+    lv_obj_set_size(tabs, 624, 60);
     lv_obj_set_style_bg_opa(tabs, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_border_width(tabs, 0, LV_PART_MAIN);
     lv_obj_set_style_text_font(tabs, &lv_font_montserrat_20, LV_PART_ITEMS);
@@ -977,6 +1105,7 @@ void shop_dashboard_open()
     lv_obj_set_style_pad_all(list, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_bottom(list, 8, LV_PART_MAIN);
 
+    status_timer = lv_timer_create(on_status_timer, 500, nullptr);
     show_tab();
     lv_screen_load(screen);
 }

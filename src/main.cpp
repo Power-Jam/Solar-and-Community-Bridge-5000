@@ -26,6 +26,7 @@
 #include "temp_service.h"
 #include "time_service.h"
 #include "wifi_service.h"
+#include "api_service.h"
 
 namespace
 {
@@ -117,6 +118,7 @@ void setup()
     sd_service_start();
     wifi_init([] {});
 #endif
+    api_init();
     lora_service_init();
     gps_service_init();
     ina_service_init(i2c_ready);
