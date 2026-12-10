@@ -3,7 +3,6 @@
 #include "eez-flow.h"
 #include "screens.h"
 #include "sd_service.h"
-#include "craft_store.h"
 #include "splash_screen.h"
 
 #include <cstdlib>
@@ -122,8 +121,6 @@ const char *const preloaded[] = {
 // +1 for the splash screen logo.
 constexpr size_t RegisteredFiles =
     1 + sizeof(backgrounds) / sizeof(backgrounds[0]) + sizeof(preloaded) / sizeof(preloaded[0]);
-// The craft products' photos follow the registered files, numbered as the SD service loads them.
-constexpr size_t MaxFiles = RegisteredFiles + CraftMaxFiles;
 
 struct LoadedFile {
     const char *path;
@@ -134,11 +131,9 @@ struct LoadedFile {
 };
 
 // One entry per distinct file: widgets showing the same file share its pixels.
-LoadedFile files[MaxFiles];
+LoadedFile files[RegisteredFiles];
 const char *file_paths[RegisteredFiles];
 size_t file_count = 0;
-size_t registered_count = 0;
-bool catalog_added = false;
 uint32_t loaded_version = 0;
 
 LoadedFile *find_file(const char *path)
@@ -176,25 +171,8 @@ void add_file(const char *path)
     }
 }
 
-// Adds the craft products' photos, without merging duplicates, so their numbers match the SD
-// service's. Their paths live in the craft store, which is never freed.
-void add_catalog_files()
-{
-    const CraftStore *store = craft_store();
-    if (catalog_added || !store) {
-        return;
-    }
-    for (size_t i = 0; i < store->file_count; ++i) {
-        files[registered_count + i].path = store->files[i];
-    }
-    file_count = registered_count + store->file_count;
-    catalog_added = true;
-}
-
 void apply_loaded_file(const SdBackground &loaded)
 {
-    // The craft store is published before its photos are queued.
-    add_catalog_files();
     if (loaded.index >= file_count) {
         free(loaded.image.pixels);
         return;
@@ -243,7 +221,6 @@ void screen_backgrounds_init()
     for (const char *path : preloaded) {
         add_file(path);
     }
-    registered_count = file_count;
     sd_service_set_backgrounds(file_paths, file_count);
 }
 
@@ -281,7 +258,6 @@ uint32_t screen_backgrounds_version()
 
 void screen_backgrounds_tick()
 {
-    add_catalog_files();
     SdBackground loaded;
     while (sd_service_take_background(&loaded)) {
         apply_loaded_file(loaded);

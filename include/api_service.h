@@ -35,6 +35,7 @@ struct ApiProduct {
     char category[ApiCategorySize];
     char maker[64];
     char description[512];
+    char image[96];  // the photo's path on the server, such as /api/products/1/image
     int32_t price;      // cents
     int32_t unit_cost;  // cents
     int32_t stock;
@@ -107,10 +108,20 @@ bool api_busy();
 /** Take newly loaded data, if there is any: true when api_data() changed. The data before it is
  * freed, so nothing may keep pointers into it. */
 bool api_take_data();
+/** Changes every time api_take_data() takes new data, so every screen that shows it (the shop
+ * page and its dashboard) knows to show it again, whichever of them took it. */
+uint32_t api_data_version();
 /** The latest loaded data, or nullptr before the first load. */
 const ApiData *api_data();
 /** The product with this id in the latest data, or nullptr. */
 const ApiProduct *api_find_product(int32_t id);
+
+/** Add a line to the API log (and the serial port), printf-style. Any task. */
+void api_log(const char *format, ...) __attribute__((format(printf, 1, 2)));
+/** The latest log lines, oldest first, one per line. */
+void api_log_text(char *output, size_t output_size);
+/** Changes with every new log line. */
+uint32_t api_log_version();
 
 /** The outcome of the latest request, such as "Stock saved" or "Server: ... (HTTP 422)". */
 void api_result(char *output, size_t output_size, bool *ok);

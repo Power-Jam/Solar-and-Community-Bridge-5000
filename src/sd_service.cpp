@@ -3,7 +3,6 @@
 #include "audio_service.h"
 #include "board_config.h"
 #include "asset_storage.h"
-#include "craft_store.h"
 
 #include <Arduino.h>
 #include <JPEGDEC.h>
@@ -242,31 +241,15 @@ void load_audio()
                       : "WAV unavailable / expected 48 kHz stereo PCM in /audio");
 }
 
-// The registered files, then the craft products' photos (numbered after them), as card paths.
-size_t file_total()
-{
-    const CraftStore *store = craft_store();
-    return background_count + (store ? store->file_count : 0);
-}
-
-const char *file_path(size_t index)
-{
-    if (index < background_count) {
-        return background_paths[index];
-    }
-    // Without the "S:" drive letter, like the registered paths.
-    return craft_store()->files[index - background_count] + 2;
-}
-
 void load_backgrounds()
 {
     const uint32_t started = millis();
     size_t loaded_count = 0;
-    const size_t total = file_total();
+    const size_t total = background_count;
     for (size_t i = 0; i < total; ++i) {
         SdBackground background{};
         background.index = i;
-        const char *path = file_path(i);
+        const char *path = background_paths[i];
         if (!load_image(String(path), &background.image)) {
             Serial.printf("[SD] Could not load background %s\n", path);
         } else if (xQueueSend(background_queue, &background, portMAX_DELAY) != pdTRUE) {
@@ -311,10 +294,6 @@ void media_task(void *)
                                                  : "No pictures in flash / run pio run -t uploadfs");
             } else {
                 publish_status(ASSETS_ON_SD_CARD ? "SD ready / loading pictures" : "Flash ready / loading pictures");
-                // Once: the LVGL task keeps using the first list it saw, and its picture numbers.
-                if (!craft_store()) {
-                    craft_store_publish(craft_store_read());
-                }
                 load_backgrounds();
                 load_finished = true;
                 publish_status(ASSETS_ON_SD_CARD ? "SD ready" : "Flash ready");
@@ -405,6 +384,6 @@ bool sd_service_take_background(SdBackground *background)
 bool sd_service_load_progress(size_t *processed, size_t *total)
 {
     *processed = processed_count;
-    *total = file_total();
+    *total = background_count;
     return load_finished;
 }

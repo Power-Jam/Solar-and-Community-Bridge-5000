@@ -1,7 +1,7 @@
 #include "shop_dashboard.h"
 
 #include "api_service.h"
-#include "craft_store.h"  // only for the money formats
+#include "craft_money.h"
 #include "eez-flow.h"
 #include "screens.h"
 
@@ -19,7 +19,8 @@
 //   Low stock  the products at or below their reorder level, furthest below first.
 //   Products   every product, inactive ones too; tap one to edit it, or add one.
 //   Orders     every order with its status, which can be changed; tap one to see all its lines.
-//   Server     the server's address and login, and whether they work.
+//   Server     the server's address and login, whether they work, and a terminal with everything
+//              the API task does (requests, answers, timings, photos).
 // A change is sent to the server; after it the dashboard shows the data as the server then has it.
 namespace
 {
@@ -400,7 +401,12 @@ void on_server_edit(lv_event_t *);
 lv_obj_t *server_status;  // in the Server tab's list while it shows
 lv_timer_t *status_timer;
 uint32_t shown_api_version = UINT32_MAX;
+lv_obj_t *terminal;        // in the Server tab's list while it shows
+lv_obj_t *terminal_text;
+uint32_t shown_log_version = UINT32_MAX;
+char log_text[80 * 120];
 uint32_t shown_result_version = 0;
+uint32_t shown_data_version = 0;
 bool data_waiting = false;  // new data came while a form was open
 bool load_failed = false;   // the last request failed and there is no data yet
 
@@ -425,6 +431,22 @@ void on_server_test(lv_event_t *)
 
 const Column ServerColumns[] = {{12, 200, "Setting", false}, {220, 700, "Value", false}};
 
+// The log, with the newest line at the bottom. It follows new lines unless it was scrolled up.
+void show_terminal()
+{
+    if (!terminal_text) {
+        return;
+    }
+    const bool at_bottom = lv_obj_get_scroll_bottom(terminal) <= 8;
+    api_log_text(log_text, sizeof(log_text));
+    lv_label_set_text(terminal_text, log_text[0] ? log_text : "Nothing yet.");
+    shown_log_version = api_log_version();
+    if (at_bottom) {
+        lv_obj_update_layout(terminal);
+        lv_obj_scroll_to_y(terminal, LV_COORD_MAX, LV_ANIM_OFF);
+    }
+}
+
 void show_server()
 {
     show_header(ServerColumns, 2);
@@ -446,6 +468,21 @@ void show_server()
         }
     }
     show_server_status();
+
+    // A terminal under the settings, filling the rest of the list.
+    constexpr int32_t TerminalTop = 4 * RowStep + 4;
+    terminal = add_panel(list, 0, TerminalTop, ListWidth, lv_obj_get_height(list) - TerminalTop - 8,
+                         lv_color_hex(0x0F1F17));
+    lv_obj_set_style_radius(terminal, 10, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(terminal, 10, LV_PART_MAIN);
+    lv_obj_add_flag(terminal, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scroll_dir(terminal, LV_DIR_VER);
+    lv_obj_remove_flag(terminal, LV_OBJ_FLAG_SCROLL_CHAIN_VER);
+    terminal_text = add_label(terminal, "", lv_color_hex(0x9BE7B0), &lv_font_unscii_8);
+    lv_obj_set_width(terminal_text, ListWidth - 20);
+    lv_label_set_long_mode(terminal_text, LV_LABEL_LONG_WRAP);
+    lv_obj_scroll_to_y(terminal, LV_COORD_MAX, LV_ANIM_OFF);
+    show_terminal();
     lv_label_set_text(summary, "The shop's web server. Edit sets its address and login; Test logs in again.");
 }
 
@@ -476,6 +513,8 @@ void show_tab(bool keep_scroll)
     const int32_t scroll = lv_obj_get_scroll_y(list);
     lv_obj_clean(list);
     server_status = nullptr;
+    terminal = nullptr;
+    terminal_text = nullptr;
     show_actions();
     if (tab == ServerTab) {
         // Shown also while there is no connection: that is where it is set up.
@@ -543,7 +582,10 @@ void on_status_timer(lv_timer_t *)
             show_tab();  // the loading message becomes the problem
         }
     }
-    if (api_take_data()) {
+    // The shop page may have taken the data first: follow the version, not the take.
+    api_take_data();
+    if (api_data_version() != shown_data_version) {
+        shown_data_version = api_data_version();
         // A form keeps the old rows under it; they are shown fresh when it closes.
         if (form) {
             data_waiting = true;
@@ -554,6 +596,9 @@ void on_status_timer(lv_timer_t *)
     if (tab == ServerTab && api_status_version() != shown_api_version) {
         show_server_status();
     }
+    if (tab == ServerTab && api_log_version() != shown_log_version) {
+        show_terminal();
+    }
 }
 
 void on_close(lv_event_t *)
@@ -562,6 +607,8 @@ void on_close(lv_event_t *)
     lv_timer_delete(status_timer);
     status_timer = nullptr;
     server_status = nullptr;
+    terminal = nullptr;
+    terminal_text = nullptr;
     lv_obj_delete_async(screen);
     screen = nullptr;
 }
@@ -1218,6 +1265,7 @@ void shop_dashboard_open()
 
     // What the server had last is shown at once; fresh data follows.
     api_take_data();
+    shown_data_version = api_data_version();
     shown_result_version = api_result_version();
     api_reload();
     status_timer = lv_timer_create(on_status_timer, 500, nullptr);

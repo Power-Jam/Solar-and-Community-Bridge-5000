@@ -308,7 +308,7 @@ void radio_task(void *)
         868.3, 125, 7, 5, RADIOLIB_SX126X_SYNC_WORD_PUBLIC,
         14, 8, LORA_TCXO_VOLTAGE);
     // Core1262 switch logic is inverted: RXEN=0/TXEN=1 receives, RXEN=1/TXEN=0 transmits.
-    radio.setRfSwitchPins(LORA_GPIO_TX_ENABLE, LORA_GPIO_RX_ENABLE);
+    radio.setRfSwitchPins(LORA_GPIO_RX_ENABLE, LORA_GPIO_TX_ENABLE);
     if (result == RADIOLIB_ERR_NONE) {
         result = radio.setDio2AsRfSwitch(false);
     }

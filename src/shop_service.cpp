@@ -1,8 +1,9 @@
 #include "shop_service.h"
 
-#include "craft_store.h"
+#include "api_service.h"
+#include "craft_money.h"
 #include "eez-flow.h"
-#include "screen_backgrounds.h"
+#include "product_images.h"
 #include "screens.h"
 #include "vars.h"
 
@@ -12,8 +13,10 @@
 
 // The shop page is the craft shop's catalogue: every active product with its photo, name, price in
 // Rand and whether it can be had. Tapping a card opens the product popup; nothing is bought here.
-// The cards are built in the page's shop_grid container, in the order of products.csv, and built
-// again when the shop dashboard changes the products or their stock.
+// The products come from the shop's web server (api_service, the same data as the shop dashboard),
+// in the server's order; the cards are built again whenever new data comes in. The data is loaded
+// once WiFi and the login work, after every change on the dashboard, and again when the page opens
+// (at most once a minute). The photos come from the server too (product_images), as they download.
 namespace
 {
 const lv_color_t CardColor = lv_color_hex(0xFEFDF8);
@@ -34,8 +37,8 @@ constexpr int32_t CardHeight = 196;
 constexpr int32_t CardStepX = 186;
 constexpr int32_t CardStepY = 206;
 constexpr int32_t Columns = 5;
-constexpr int32_t PhotoWidth = 77;
-constexpr int32_t PhotoHeight = 96;
+constexpr int32_t PhotoWidth = ProductCardPhotoWidth;
+constexpr int32_t PhotoHeight = ProductCardPhotoHeight;
 
 // The product popup (overlay-product.jpg, 564 x 564 at 230, 18): the photo's frame spans x 294 to
 // 730, "Availability" and "Price" are baked in at y 428, with their values under them.
@@ -43,11 +46,11 @@ constexpr int32_t PopupLeft = 294;
 constexpr int32_t PopupWidth = 436;
 
 struct Card {
-    size_t product;
+    int32_t product;  // the server's id
     lv_obj_t *photo;
     lv_obj_t *no_photo;
 };
-Card cards[CraftMaxProducts];
+Card cards[ApiMaxProducts];
 size_t card_count = 0;
 
 lv_obj_t *popup_no_photo;
@@ -55,17 +58,20 @@ lv_obj_t *popup_name;
 lv_obj_t *popup_category;
 lv_obj_t *popup_availability;
 lv_obj_t *popup_price;
-size_t selected = SIZE_MAX;  // the product in the popup
+int32_t selected = 0;  // the server's id of the product in the popup
 
-uint32_t shown_files = UINT32_MAX;
-uint32_t shown_version = UINT32_MAX;
-bool built = false;
+constexpr uint32_t ReloadAfterMs = 60000;  // the most a page opening reloads
+uint32_t loaded_ms = 0;
+uint32_t shown_photos = UINT32_MAX;
+uint32_t shown_data = UINT32_MAX;
+uint32_t shown_status = UINT32_MAX;
+lv_obj_t *message;  // in the grid while there are no cards
 
-// Shows the copy in PSRAM; until it has loaded (or without the file) the image stays hidden.
-// Returns whether it is shown.
-bool set_sd_image(lv_obj_t *image, const char *path)
+// The product's photo from the server; until it has loaded (or without one) the image stays
+// hidden. Returns whether it is shown.
+bool show_photo(lv_obj_t *image, const ApiProduct &item, bool card)
 {
-    const void *picture = screen_backgrounds_image(path);
+    const lv_image_dsc_t *picture = product_image(item.id, card);
     if (picture) {
         lv_image_set_src(image, picture);
         lv_obj_remove_flag(image, LV_OBJ_FLAG_HIDDEN);
@@ -107,40 +113,29 @@ lv_obj_t *create_no_photo(lv_obj_t *parent, int32_t width, int32_t height)
     return frame;
 }
 
-const CraftProduct &product(size_t index)
-{
-    return craft_store()->products[index];
-}
-
-void photo_path(const CraftProduct &item, bool card, char *path, size_t size)
-{
-    snprintf(path, size, "S:/assets/craft/%s%s.jpg", item.sku, card ? "-card" : "");
-}
-
 // What a learner is told about having the product.
-void availability(const CraftProduct &item, char *text, size_t size, lv_color_t *color)
+void availability(const ApiProduct &item, char *text, size_t size, lv_color_t *color)
 {
     if (item.made_to_order) {
         snprintf(text, size, "Made to order");
         *color = ToOrder;
-    } else if (item.on_hand <= 0) {
+    } else if (item.stock <= 0) {
         snprintf(text, size, "Sold out");
         *color = SoldOut;
-    } else if (item.on_hand <= item.reorder_level) {
-        snprintf(text, size, "Only %ld left", static_cast<long>(item.on_hand));
+    } else if (item.stock <= item.reorder_level) {
+        snprintf(text, size, "Only %ld left", static_cast<long>(item.stock));
         *color = FewLeft;
     } else {
-        snprintf(text, size, "%ld in stock", static_cast<long>(item.on_hand));
+        snprintf(text, size, "%ld in stock", static_cast<long>(item.stock));
         *color = ToOrder;
     }
 }
 
 void refresh_photos()
 {
-    char path[CraftPathSize];
     for (size_t i = 0; i < card_count; ++i) {
-        photo_path(product(cards[i].product), true, path, sizeof(path));
-        if (set_sd_image(cards[i].photo, path)) {
+        const ApiProduct *item = api_find_product(cards[i].product);
+        if (item && show_photo(cards[i].photo, *item, true)) {
             lv_obj_add_flag(cards[i].no_photo, LV_OBJ_FLAG_HIDDEN);
         } else {
             lv_obj_remove_flag(cards[i].no_photo, LV_OBJ_FLAG_HIDDEN);
@@ -150,14 +145,12 @@ void refresh_photos()
 
 void refresh_popup()
 {
-    const CraftStore *store = craft_store();
-    if (!store || selected >= store->product_count) {
+    const ApiProduct *found = selected ? api_find_product(selected) : nullptr;
+    if (!found) {
         return;
     }
-    const CraftProduct &item = product(selected);
-    char path[CraftPathSize];
-    photo_path(item, false, path, sizeof(path));
-    if (set_sd_image(objects.overlay_item, path)) {
+    const ApiProduct &item = *found;
+    if (show_photo(objects.overlay_item, item, false)) {
         lv_obj_add_flag(popup_no_photo, LV_OBJ_FLAG_HIDDEN);
     } else {
         lv_obj_remove_flag(popup_no_photo, LV_OBJ_FLAG_HIDDEN);
@@ -178,16 +171,15 @@ void refresh_popup()
 
 void on_card_clicked(lv_event_t *event)
 {
-    selected = reinterpret_cast<uintptr_t>(lv_event_get_user_data(event));
+    selected = static_cast<int32_t>(reinterpret_cast<intptr_t>(lv_event_get_user_data(event)));
     refresh_popup();
     eez::flow::setGlobalVariable(FLOW_GLOBAL_VARIABLE_SHOW_OVERLAY, eez::BooleanValue(true));
 }
 
 // One card: the photo at the top with a badge over its corner when the product is sold out,
 // nearly gone or made to order, the name under it and the price at the bottom.
-void create_card(size_t slot, size_t index)
+void create_card(size_t slot, const ApiProduct &item)
 {
-    const CraftProduct &item = product(index);
     lv_obj_t *card = lv_obj_create(objects.shop_grid);
     lv_obj_set_pos(card, 4 + static_cast<int32_t>(slot % Columns) * CardStepX,
                    4 + static_cast<int32_t>(slot / Columns) * CardStepY);
@@ -202,7 +194,7 @@ void create_card(size_t slot, size_t index)
     lv_obj_set_style_radius(card, 16, LV_PART_MAIN);
     lv_obj_set_style_shadow_width(card, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(card, 0, LV_PART_MAIN);
-    lv_obj_add_event_cb(card, on_card_clicked, LV_EVENT_CLICKED, reinterpret_cast<void *>(index));
+    lv_obj_add_event_cb(card, on_card_clicked, LV_EVENT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(item.id)));
 
     const int32_t photo_x = (CardWidth - PhotoWidth) / 2;
     lv_obj_t *no_photo = create_no_photo(card, PhotoWidth, PhotoHeight);
@@ -230,8 +222,8 @@ void create_card(size_t slot, size_t index)
 
     lv_color_t color;
     availability(item, text, sizeof(text), &color);
-    const char *badge_text = item.made_to_order ? "To order" : (item.on_hand <= 0 ? "Sold out" : nullptr);
-    if (!badge_text && item.on_hand <= item.reorder_level) {
+    const char *badge_text = item.made_to_order ? "To order" : (item.stock <= 0 ? "Sold out" : nullptr);
+    if (!badge_text && item.stock <= item.reorder_level) {
         badge_text = "Few left";
     }
     if (badge_text) {
@@ -244,20 +236,48 @@ void create_card(size_t slot, size_t index)
         lv_obj_center(badge_label);
     }
 
-    cards[slot] = {index, photo, no_photo};
+    cards[slot] = {item.id, photo, no_photo};
+}
+
+// Why there are no cards, in the middle of the grid.
+void show_message()
+{
+    if (card_count) {
+        return;
+    }
+    char text[200];
+    if (api_data()) {
+        snprintf(text, sizeof(text), "There are no products in the shop yet.");
+    } else if (api_connected()) {
+        snprintf(text, sizeof(text), "Loading the shop from the server...");
+    } else {
+        char status[160];
+        api_status(status, sizeof(status));
+        snprintf(text, sizeof(text), "The shop is not available: no connection to the server.\n%s", status);
+    }
+    if (!message) {
+        message = create_label(objects.shop_grid, Muted, &lv_font_montserrat_20);
+        lv_obj_set_width(message, 760);
+        lv_label_set_long_mode(message, LV_LABEL_LONG_WRAP);
+        lv_obj_set_style_text_align(message, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+        lv_obj_align(message, LV_ALIGN_TOP_MID, 0, 120);
+    }
+    lv_label_set_text(message, text);
 }
 
 void build_cards()
 {
     lv_obj_clean(objects.shop_grid);
+    message = nullptr;
     card_count = 0;
-    const CraftStore *store = craft_store();
-    for (size_t i = 0; i < store->product_count; ++i) {
-        if (store->products[i].active) {
-            create_card(card_count++, i);
+    const ApiData *data = api_data();
+    for (size_t i = 0; data && i < data->product_count; ++i) {
+        if (data->products[i].active) {
+            create_card(card_count++, data->products[i]);
         }
     }
     refresh_photos();
+    show_message();
 }
 
 void close_popup()
@@ -268,6 +288,11 @@ void close_popup()
 void on_shop_load(lv_event_t *)
 {
     close_popup();
+    // Fresh stock and prices, unless they were loaded a moment ago or a change is on its way.
+    if (api_connected() && !api_busy() && (!loaded_ms || lv_tick_elaps(loaded_ms) >= ReloadAfterMs)) {
+        loaded_ms = lv_tick_get();
+        api_reload();
+    }
 }
 
 }
@@ -279,10 +304,10 @@ void shop_init()
     lv_obj_set_scrollbar_mode(grid, LV_SCROLLBAR_MODE_AUTO);
     lv_obj_set_style_pad_bottom(grid, 8, LV_PART_MAIN);
 
-    // The popup's text, in the places overlay-product.jpg leaves for it. The photo (108 x 133)
+    // The popup's text, in the places overlay-product.jpg leaves for it. The photo (ProductPopupPhoto size)
     // is overlay_item, from the EEZ page.
     lv_obj_t *popup = objects.shop_overlay;
-    popup_no_photo = create_no_photo(popup, 108, 133);
+    popup_no_photo = create_no_photo(popup, ProductPopupPhotoWidth, ProductPopupPhotoHeight);
     lv_obj_set_pos(popup_no_photo, lv_obj_get_x(objects.overlay_item), lv_obj_get_y(objects.overlay_item));
     lv_obj_move_to_index(popup_no_photo, lv_obj_get_index(objects.overlay_item));
 
@@ -309,17 +334,29 @@ void shop_init()
 
 void shop_tick()
 {
-    // The cards are built once the storage task has read the files, and again after every change
-    // on the shop dashboard (which is its own screen, so the shop page is not showing then).
-    if (craft_store() && (!built || craft_store_version() != shown_version)) {
-        built = true;
-        shown_version = craft_store_version();
-        close_popup();
+    // The cards are built again for every new load from the server: at start-up, after a change
+    // on the shop dashboard and when the page opens. The popup stays open, with the new values.
+    api_take_data();
+    if (api_data_version() != shown_data) {
+        shown_data = api_data_version();
+        if (api_data()) {
+            loaded_ms = lv_tick_get();
+        }
         build_cards();
+        if (selected && !api_find_product(selected)) {
+            close_popup();
+        } else {
+            refresh_popup();
+        }
     }
-    // Photos arrive from the storage after start-up; show them as they do.
-    if (screen_backgrounds_version() != shown_files) {
-        shown_files = screen_backgrounds_version();
+    // Until the first load the grid says why it is empty.
+    if (!card_count && api_status_version() != shown_status) {
+        shown_status = api_status_version();
+        show_message();
+    }
+    // Photos download from the server one by one after each load; show them as they arrive.
+    if (product_images_version() != shown_photos) {
+        shown_photos = product_images_version();
         refresh_photos();
         refresh_popup();
     }

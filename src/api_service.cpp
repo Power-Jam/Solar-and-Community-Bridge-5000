@@ -1,5 +1,8 @@
 #include "api_service.h"
 
+#include "product_images.h"
+#include "time_service.h"
+
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
@@ -12,6 +15,9 @@
 #include <freertos/task.h>
 
 #include <cctype>
+#include <cstdarg>
+#include <cstdio>
+#include <ctime>
 #include <cstdlib>
 #include <cstring>
 
@@ -51,6 +57,7 @@ volatile uint32_t result_version = 0;
 volatile bool working = false;
 ApiData *pending = nullptr;  // loaded by the task, not taken yet
 ApiData *current = nullptr;  // the LVGL task's
+uint32_t data_version = 0;   // LVGL task only
 
 class Locked
 {
@@ -58,6 +65,40 @@ public:
     Locked() { xSemaphoreTake(lock, portMAX_DELAY); }
     ~Locked() { xSemaphoreGive(lock); }
 };
+
+// --- The log, for the dashboard's terminal: the last LogLines lines ---
+
+constexpr size_t LogLines = 80;
+constexpr size_t LogLineSize = 120;
+char log_lines[LogLines][LogLineSize];
+size_t log_next = 0;   // where the next line goes
+size_t log_count = 0;
+volatile uint32_t log_version = 0;
+
+// Made on first use: the image code logs from the API task, the dashboard reads from the LVGL task.
+SemaphoreHandle_t log_mutex()
+{
+    static SemaphoreHandle_t mutex = xSemaphoreCreateMutex();
+    return mutex;
+}
+
+const char *op_name(Op op)
+{
+    switch (op) {
+    case Op::Test:
+        return "test the login";
+    case Op::Reload:
+        return "reload everything";
+    case Op::AddStock:
+        return "add or remove stock";
+    case Op::SetStock:
+        return "set the stock";
+    case Op::SaveProduct:
+        return "save a product";
+    default:
+        return "change an order's status";
+    }
+}
 
 void publish(const char *text, bool connected = false)
 {
@@ -67,7 +108,7 @@ void publish(const char *text, bool connected = false)
         status_connected = connected;
         ++status_version;
     }
-    Serial.printf("[API] %s\n", text);
+    api_log("Status: %s", text);
 }
 
 void report(const char *text, bool ok)
@@ -78,7 +119,7 @@ void report(const char *text, bool ok)
         result_ok = ok;
         ++result_version;
     }
-    Serial.printf("[API] %s\n", text);
+    api_log("%s %s", ok ? "OK:" : "FAILED:", text);
 }
 
 ApiSettings settings_now()
@@ -143,8 +184,12 @@ bool wifi_up()
 int request(const char *method, const char *path, const char *payload, Body &body)
 {
     const ApiSettings settings = settings_now();
-    char url[ApiUrlSize + 64];
-    snprintf(url, sizeof(url), "%s%s", settings.url, path);
+    char url[ApiUrlSize + 128];
+    if (!strncmp(path, "http://", 7) || !strncmp(path, "https://", 8)) {
+        strlcpy(url, path, sizeof(url));  // a full address, such as a photo elsewhere
+    } else {
+        snprintf(url, sizeof(url), "%s%s", settings.url, path);
+    }
     HTTPClient http;
     http.setTimeout(TimeoutMs);
     http.setConnectTimeout(TimeoutMs);
@@ -155,6 +200,7 @@ int request(const char *method, const char *path, const char *payload, Body &bod
     if (payload) {
         http.addHeader("Content-Type", "application/json");
     }
+    const uint32_t started = millis();
     const int code = payload ? http.sendRequest(method, reinterpret_cast<uint8_t *>(const_cast<char *>(payload)),
                                                 strlen(payload))
                              : http.sendRequest(method);
@@ -162,6 +208,20 @@ int request(const char *method, const char *path, const char *payload, Body &bod
         http.writeToStream(&body);
     }
     http.end();
+    const uint32_t took = millis() - started;
+    if (code > 0) {
+        const size_t bytes = body.length();
+        if (bytes >= 1024) {
+            api_log("%s %s -> %d, %u KB in %u ms", method, path, code, static_cast<unsigned>((bytes + 512) / 1024),
+                    static_cast<unsigned>(took));
+        } else {
+            api_log("%s %s -> %d, %u bytes in %u ms", method, path, code, static_cast<unsigned>(bytes),
+                    static_cast<unsigned>(took));
+        }
+    } else {
+        api_log("%s %s -> no answer (%s) after %u ms", method, path, HTTPClient::errorToString(code).c_str(),
+                static_cast<unsigned>(took));
+    }
     return code;
 }
 
@@ -220,6 +280,11 @@ void read_product(JsonObjectConst json, ApiProduct &product)
     copy(product.category, sizeof(product.category), json["category"]);
     copy(product.maker, sizeof(product.maker), json["maker"]);
     copy(product.description, sizeof(product.description), json["description"]);
+    copy(product.image, sizeof(product.image), json["image"]);
+    if (!product.image[0] && product.id) {
+        // Where the server keeps every product's photo.
+        snprintf(product.image, sizeof(product.image), "/api/products/%ld/image", static_cast<long>(product.id));
+    }
     product.price = cents(json["price"]);
     product.unit_cost = cents(json["unitCost"]);
     product.stock = json["stock"] | 0;
@@ -299,7 +364,12 @@ bool load_all(char *text, size_t size)
         }
         for (JsonObjectConst json : doc.as<JsonArrayConst>()) {
             if (data->product_count < ApiMaxProducts) {
-                read_product(json, data->products[data->product_count++]);
+                ApiProduct &product = data->products[data->product_count++];
+                read_product(json, product);
+                if (product.active) {
+                    // Downloaded in the background, after this load (see api_task).
+                    product_images_want(product.id, product.image);
+                }
             }
         }
     }
@@ -491,6 +561,24 @@ bool run(const Command &command, char *text, size_t size)
     }
 }
 
+// One product photo from the waiting ones, while no other request is waiting.
+void download_next_image()
+{
+    int32_t id = 0;
+    char path[96];
+    if (!product_images_next(&id, path, sizeof(path))) {
+        return;
+    }
+    Body body;
+    const int code = request("GET", path, nullptr, body);
+    if (code == 200 && body.length()) {
+        product_images_store(id, reinterpret_cast<const uint8_t *>(body.text()), body.length());
+    } else {
+        // A product without a photo answers 404: nothing to try again.
+        product_images_failed(id, code != 404);
+    }
+}
+
 void api_task(void *)
 {
     // The WiFi task sets up the WiFi chip first.
@@ -499,8 +587,15 @@ void api_task(void *)
     bool started = false;
     for (;;) {
         Command command{};
-        const bool received = xQueueReceive(commands, &command, pdMS_TO_TICKS(1000)) == pdTRUE;
+        // Photos are downloaded one at a time between requests, so a change never waits long.
+        const bool photos_waiting = status_connected && product_images_waiting();
+        const TickType_t wait = pdMS_TO_TICKS(photos_waiting ? 20 : 1000);
+        const bool received = xQueueReceive(commands, &command, wait) == pdTRUE;
         if (!received) {
+            if (photos_waiting && wifi_up()) {
+                download_next_image();  // not "busy": the dashboard and shop need not wait for it
+                continue;
+            }
             if (!started && wifi_up() && settings_now().email[0]) {
                 started = true;
                 working = true;
@@ -515,6 +610,7 @@ void api_task(void *)
         }
         started = true;
         working = true;
+        api_log("Request: %s", op_name(command.op));
         char text[160] = "";
         if (command.op == Op::Test) {
             if (test()) {
@@ -663,6 +759,60 @@ bool api_busy()
     return working || (commands && uxQueueMessagesWaiting(commands) > 0);
 }
 
+void api_log(const char *format, ...)
+{
+    char line[LogLineSize];
+    struct tm local {};
+    size_t length;
+    if (time_service_now(&local)) {
+        length = strftime(line, sizeof(line), "%H:%M:%S ", &local);
+    } else {
+        // Before the clock is set: the time since start-up.
+        const uint32_t ms = millis();
+        length = static_cast<size_t>(snprintf(line, sizeof(line), "+%lu.%lus ", static_cast<unsigned long>(ms / 1000),
+                                              static_cast<unsigned long>(ms % 1000 / 100)));
+    }
+    va_list arguments;
+    va_start(arguments, format);
+    vsnprintf(line + length, sizeof(line) - length, format, arguments);
+    va_end(arguments);
+    Serial.printf("[API] %s\n", line);
+
+    xSemaphoreTake(log_mutex(), portMAX_DELAY);
+    strlcpy(log_lines[log_next], line, LogLineSize);
+    log_next = (log_next + 1) % LogLines;
+    if (log_count < LogLines) {
+        ++log_count;
+    }
+    ++log_version;
+    xSemaphoreGive(log_mutex());
+}
+
+void api_log_text(char *output, size_t output_size)
+{
+    if (!output_size) {
+        return;
+    }
+    output[0] = '\0';
+    xSemaphoreTake(log_mutex(), portMAX_DELAY);
+    size_t used = 0;
+    const size_t first = (log_next + LogLines - log_count) % LogLines;
+    for (size_t i = 0; i < log_count && used + 1 < output_size; ++i) {
+        const int written = snprintf(output + used, output_size - used, "%s%s", i ? "\n" : "",
+                                     log_lines[(first + i) % LogLines]);
+        if (written < 0) {
+            break;
+        }
+        used += static_cast<size_t>(written);
+    }
+    xSemaphoreGive(log_mutex());
+}
+
+uint32_t api_log_version()
+{
+    return log_version;
+}
+
 bool api_take_data()
 {
     ApiData *taken;
@@ -676,7 +826,13 @@ bool api_take_data()
     }
     heap_caps_free(current);
     current = taken;
+    ++data_version;
     return true;
+}
+
+uint32_t api_data_version()
+{
+    return data_version;
 }
 
 const ApiData *api_data()
