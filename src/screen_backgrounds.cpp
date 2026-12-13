@@ -23,18 +23,23 @@ struct Background {
     {&objects.level_point_##n##__level_done_image, "S:/assets/level-done.lay"},      \
     {&objects.level_point_##n##__level_ongoing_image, "S:/assets/level-ongoing.lay"}
 
-// The nav bar itself and its title are drawn by EEZ; only the buttons are pictures, the same on
-// every screen (the NavBar shows the ones its layout needs).
+// The nav bar, its title and the Back, User selection and Help pills (with their text) are drawn
+// by EEZ; their icons and the battery and coins buttons are pictures, the same on every screen
+// (the NavBar shows the ones its layout needs).
 #define NAV_BAR_IMAGES(screen)                                                                   \
-    {&objects.nav_bar_##screen##__back_image, "S:/assets/nav/back.jpg"},                         \
-    {&objects.nav_bar_##screen##__user_selection_image, "S:/assets/nav/user-selection.jpg"},     \
+    {&objects.nav_bar_##screen##__back_icon, "S:/assets/nav/back-icon.lay"},                     \
+    {&objects.nav_bar_##screen##__user_selection_icon, "S:/assets/nav/user-icon.lay"},           \
     {&objects.nav_bar_##screen##__battery_image, "S:/assets/nav/battery.jpg"},                   \
     {&objects.nav_bar_##screen##__battery_image_no_coins, "S:/assets/nav/battery.jpg"},          \
-    {&objects.nav_bar_##screen##__help_image, "S:/assets/nav/help.jpg"},                         \
-    {&objects.nav_bar_##screen##__help_image_no_coins, "S:/assets/nav/help.jpg"},                \
+    {&objects.nav_bar_##screen##__help_icon, "S:/assets/nav/help-icon.lay"},                     \
+    {&objects.nav_bar_##screen##__help_icon_no_coins, "S:/assets/nav/help-icon.lay"},            \
     {&objects.nav_bar_##screen##__coins_image, "S:/assets/nav/coins.jpg"}
 
 #define USER_ROW_ARROW(n) {&objects.user_row_##n##_arrow, "S:/assets/arrow-row.jpg"}
+
+// The buttons themselves (fill, text) are EEZ widgets; only their icons are pictures, transparent
+// layers cut from the Figma renders (tools/button-icons/cut_buttons.py).
+#define BUTTON_ICON(widget, name) {&objects.widget##_icon, "S:/assets/buttons/" #name ".lay"}
 
 // Every avatar in every size a screen shows it; users_service picks them per learner.
 #define AVATAR_FILES(n)                                                                  "S:/assets/avatars/avatar-" #n "-210.jpg", "S:/assets/avatars/avatar-" #n "-90.jpg",     "S:/assets/avatars/avatar-" #n "-42.jpg", "S:/assets/avatars/avatar-" #n "-nav.jpg"
@@ -50,21 +55,30 @@ struct Background {
 // "S:" is LV_FS_POSIX_LETTER; LVGL resolves these paths under LV_FS_POSIX_PATH (/sdcard).
 // Files load in this order, so what the user sees first belongs at the top.
 const Background backgrounds[] = {
-    {&objects.homepage_background, "S:/assets/homepage-background.jpg"},
-    {&objects.user_list_background, "S:/assets/user-list-background.jpg"},
+    // Only the parts of a screen that are real pictures, cropped (tools/slim-backgrounds): EEZ places
+    // them, and draws the cards, frames and screen colour around them. The home page, user list,
+    // craft shop and tutorials have no picture left at all.
     {&objects.user_creation_background, "S:/assets/user-creation-background.jpg"},
     {&objects.chapter_background, "S:/assets/chapter-background.jpg"},
     {&objects.roadmap_background, "S:/assets/roadmap-background.jpg"},
     {&objects.profile_background, "S:/assets/profile-background.jpg"},
-    {&objects.shop_background, "S:/assets/shop-background.jpg"},
     {&objects.overlay_buy_wear, "S:/assets/overlay-product.jpg"},
     {&objects.avatar_shop_background, "S:/assets/avatar-shop-background.jpg"},
     {&objects.avatar_overlay_buy_wear, "S:/assets/overlay-buy-wear.jpg"},
-    // Title, card and text of each tutorial; tutorial_service plays the GIF over the card.
-    {&objects.tutorial_add_user_background, "S:/assets/tutorial/add-user-background.jpg"},
-    {&objects.tutorial_energy_overview_background, "S:/assets/tutorial/energy-overview-background.jpg"},
-    {&objects.tutorial_shop_background, "S:/assets/tutorial/shop-background.jpg"},
-    {&objects.tutorial_level_background, "S:/assets/tutorial/level-background.jpg"},
+    {&objects.user_search_icon, "S:/assets/buttons/search.lay"},
+    BUTTON_ICON(btn_tutorial, lightbulb),
+    BUTTON_ICON(btn_users, users),
+    BUTTON_ICON(btn_start, play),
+    BUTTON_ICON(add_user_button, plus),
+    BUTTON_ICON(action_user_creation_cancel_10, cancel),
+    BUTTON_ICON(action_user_creation_confirm_11, check),
+    BUTTON_ICON(shop_button, bag),
+    BUTTON_ICON(avatar_shop_button, bag),
+    BUTTON_ICON(user_selection, user),
+    BUTTON_ICON(tutorial_add_user_next, next),
+    BUTTON_ICON(tutorial_energy_overview_next, next),
+    BUTTON_ICON(tutorial_shop_next, next),
+    BUTTON_ICON(tutorial_level_next, next),
     NAV_BAR_IMAGES(chapters),
     NAV_BAR_IMAGES(roadmap),
     NAV_BAR_IMAGES(level),
@@ -72,6 +86,7 @@ const Background backgrounds[] = {
     NAV_BAR_IMAGES(shop),
     NAV_BAR_IMAGES(avatar_shop),
     NAV_BAR_IMAGES(ai_forecast),
+    NAV_BAR_IMAGES(clear_sensors),
     LEVEL_POINT_IMAGES(1),
     LEVEL_POINT_IMAGES(2),
     LEVEL_POINT_IMAGES(3),

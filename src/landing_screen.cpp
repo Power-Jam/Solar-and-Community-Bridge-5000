@@ -18,6 +18,10 @@
 #include "users_service.h"
 #include "shop_dashboard.h"
 
+#include <LittleFS.h>
+#include <esp_heap_caps.h>
+#include <esp_ota_ops.h>
+
 #include <cstring>
 #include <cstdlib>
 
@@ -51,6 +55,7 @@ RfidLabels rfid_labels[RFID_READER_COUNT];
 lv_obj_t *battery_percent_label;
 lv_obj_t *clock_label;
 lv_obj_t *clock_source_label;
+lv_obj_t *memory_labels[4]; // PSRAM, internal RAM, app flash, files in flash
 char wifi_status[160] = "Starting WiFi...";
 char sd_status[128] = "Starting SD card...";
 char lora_status[160] = "Starting LoRaWAN...";
@@ -465,7 +470,8 @@ extern "C" void landing_screen_init()
     constexpr int TopCardHeight = 150;
     constexpr int RfidY = BottomY + TopCardHeight + 16;
 
-    lv_obj_t *temperature = create_card(landing_screen, 24, BottomY, 312, TopCardHeight);
+    // Three cards next to each other: temperature, GPS and memory.
+    lv_obj_t *temperature = create_card(landing_screen, 24, BottomY, 216, TopCardHeight);
     add_label(temperature, 0, 0, "TEMPERATURE", Accent, &lv_font_montserrat_20);
     temperature_label = lv_label_create(temperature);
     lv_obj_set_style_text_color(temperature_label, Text, LV_PART_MAIN);
@@ -477,14 +483,25 @@ extern "C" void landing_screen_init()
     lv_label_set_text(temperature_status_label, "Waiting for DS18B20...");
     lv_obj_align(temperature_status_label, LV_ALIGN_BOTTOM_LEFT, 0, 0);
 
-    lv_obj_t *gps = create_card(landing_screen, 352, BottomY, 312, TopCardHeight);
+    lv_obj_t *gps = create_card(landing_screen, 256, BottomY, 200, TopCardHeight);
     add_label(gps, 0, 0, "GPS POSITION", Accent, &lv_font_montserrat_20);
     gps_status_label = lv_label_create(gps);
     lv_obj_set_pos(gps_status_label, 0, 32);
-    lv_obj_set_size(gps_status_label, 280, TopCardHeight - 32 - 32);
+    lv_obj_set_size(gps_status_label, 200 - 32, TopCardHeight - 32 - 32);
     lv_label_set_long_mode(gps_status_label, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_color(gps_status_label, Muted, LV_PART_MAIN);
     lv_label_set_text(gps_status_label, gps_status);
+
+    lv_obj_t *memory = create_card(landing_screen, 472, BottomY, 192, TopCardHeight);
+    add_label(memory, 0, 0, "MEMORY", Accent, &lv_font_montserrat_20);
+    for (size_t i = 0; i < 4; ++i) {
+        memory_labels[i] = lv_label_create(memory);
+        lv_obj_set_pos(memory_labels[i], 0, 32 + static_cast<int>(i) * 21);
+        lv_obj_set_width(memory_labels[i], 192 - 32);
+        lv_label_set_long_mode(memory_labels[i], LV_LABEL_LONG_CLIP);
+        lv_obj_set_style_text_color(memory_labels[i], Muted, LV_PART_MAIN);
+        lv_label_set_text(memory_labels[i], "");
+    }
 
     // One panel per reader: is it there, how it is wired, and the tag on it.
     lv_obj_t *rfid = create_card(landing_screen, 24, RfidY, 640, 576 - RfidY);
@@ -593,6 +610,66 @@ void update_temperature()
         lv_label_set_text(temperature_label, "-- \xC2\xB0" "C");
         lv_label_set_text(temperature_status_label, "Sensor not found");
     }
+}
+
+// "used/total" in MB, with one decimal for small numbers.
+void format_mb(char *text, size_t size, const char *name, size_t used, size_t total)
+{
+    const float used_mb = used / (1024.0f * 1024.0f);
+    const float total_mb = total / (1024.0f * 1024.0f);
+    snprintf(text, size, "%s %.1f/%.*f MB", name, used_mb, total_mb < 10.0f ? 1 : 0, total_mb);
+}
+
+// Over 85% in use: shown in red.
+void set_memory_line(lv_obj_t *label, const char *text, size_t used, size_t total)
+{
+    lv_label_set_text(label, text);
+    const bool full = total && used * 100 / total >= 85;
+    lv_obj_set_style_text_color(label, full ? Warning : Muted, LV_PART_MAIN);
+}
+
+// Every two seconds: PSRAM and internal RAM in use, and how full the flash is.
+void update_memory()
+{
+    static uint32_t last_ms;
+    static bool first = true;
+    const uint32_t now = millis();
+    if (!memory_labels[0] || (!first && now - last_ms < 2000)) {
+        return;
+    }
+    last_ms = now;
+    char text[40];
+
+    const size_t psram_total = heap_caps_get_total_size(MALLOC_CAP_SPIRAM);
+    const size_t psram_used = psram_total - heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+    format_mb(text, sizeof(text), "PSRAM", psram_used, psram_total);
+    set_memory_line(memory_labels[0], text, psram_used, psram_total);
+
+    const size_t ram_total = heap_caps_get_total_size(MALLOC_CAP_INTERNAL);
+    const size_t ram_used = ram_total - heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+    snprintf(text, sizeof(text), "RAM %u/%u KB", static_cast<unsigned>(ram_used / 1024),
+             static_cast<unsigned>(ram_total / 1024));
+    set_memory_line(memory_labels[1], text, ram_used, ram_total);
+
+    if (first) {
+        // The firmware does not change while it runs; ESP.getSketchSize() reads the whole image.
+        const size_t app_used = ESP.getSketchSize();
+        const esp_partition_t *running = esp_ota_get_running_partition();
+        const size_t app_total = running ? running->size : 0;
+        format_mb(text, sizeof(text), "App", app_used, app_total);
+        set_memory_line(memory_labels[2], text, app_used, app_total);
+    }
+
+    // Zero when the pictures partition is not mounted (nothing uploaded yet).
+    const size_t files_total = LittleFS.totalBytes();
+    if (files_total) {
+        const size_t files_used = LittleFS.usedBytes();
+        format_mb(text, sizeof(text), "Files", files_used, files_total);
+        set_memory_line(memory_labels[3], text, files_used, files_total);
+    } else {
+        set_memory_line(memory_labels[3], "Files --", 0, 0);
+    }
+    first = false;
 }
 
 // Four times a second: each RFID reader, redrawn only when something changed.
@@ -705,6 +782,7 @@ extern "C" void landing_screen_tick()
     update_temperature();
     update_clock();
     update_rfid();
+    update_memory();
     if (wifi_read_status(wifi_status, sizeof(wifi_status))) {
         update_wifi_fields();
     }

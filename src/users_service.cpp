@@ -536,7 +536,6 @@ void users_init()
         lv_obj_add_event_cb(*choice, on_avatar_choice, LV_EVENT_CLICKED, nullptr);
     }
     lv_obj_add_event_cb(objects.action_user_creation_confirm_11, on_confirm, LV_EVENT_CLICKED, nullptr);
-    lv_obj_set_style_opa(objects.action_user_creation_confirm_11, LV_OPA_40, LV_PART_MAIN | LV_STATE_DISABLED);
     update_confirm();
     lv_obj_add_event_cb(objects.user_creation, on_creation_load, LV_EVENT_SCREEN_LOAD_START, nullptr);
     lv_obj_add_event_cb(objects.user_list_view, on_list_load, LV_EVENT_SCREEN_LOAD_START, nullptr);
