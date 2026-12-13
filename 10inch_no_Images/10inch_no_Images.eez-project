@@ -8541,29 +8541,28 @@
                   "identifier": "lesson_step_clear_card_0"
                 },
                 {
-                  "objID": "b9a533ac-a291-4af7-8542-70f19bede823",
-                  "type": "LVGLImageWidget",
-                  "left": 211,
-                  "top": 172,
+                  "objID": "43a3f05a-62dd-45bb-ba23-985df4771a7f",
+                  "type": "LVGLLabelWidget",
+                  "left": 206,
+                  "top": 168,
                   "width": 0,
                   "height": 0,
                   "customInputs": [],
                   "customOutputs": [],
                   "style": {
-                    "objID": "3fd7e8cb-ce80-44b3-80fc-7b60adced333",
+                    "objID": "9eb63846-ca7c-4e4a-8546-ff5b0fb603e2",
                     "useStyle": "default",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
                   "timeline": [],
                   "eventHandlers": [],
-                  "identifier": "lesson_step_clear_text",
                   "leftUnit": "px",
                   "topUnit": "px",
                   "widthUnit": "content",
                   "heightUnit": "content",
                   "children": [],
-                  "widgetFlags": "ADV_HITTEST|CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLLABLE|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                  "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLLABLE|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
                   "hiddenFlagType": "literal",
                   "clickableFlagType": "literal",
                   "flagScrollbarMode": "",
@@ -8574,20 +8573,23 @@
                   "disabledStateType": "literal",
                   "states": "",
                   "localStyles": {
-                    "objID": "e6837979-b789-4b8b-82b0-17a0572e83d2"
+                    "objID": "58887aaa-7781-49c6-97dd-39676ea16617",
+                    "definition": {
+                      "MAIN": {
+                        "DEFAULT": {
+                          "text_color": "#1b3427",
+                          "text_font": "Quicksand_Bold_38"
+                        }
+                      }
+                    }
                   },
                   "group": "",
                   "groupIndex": 0,
-                  "setPivot": false,
-                  "pivotX": 0,
-                  "pivotY": 0,
-                  "zoom": 256,
-                  "angle": 0,
-                  "innerAlign": "CENTER",
-                  "sizeMode": "VIRTUAL",
-                  "value": 0,
-                  "valueType": "literal",
-                  "previewValue": 0
+                  "text": "Take all the tiles off the readers!",
+                  "textType": "literal",
+                  "longMode": "WRAP",
+                  "recolor": false,
+                  "identifier": "lesson_step_clear_text"
                 },
                 {
                   "objID": "8d5db0cb-6901-4148-9534-7a19a2269d18",
@@ -13773,9 +13775,7 @@
               "userPropertyValues": {
                 "objID": "b16f5a0d-b6a6-40c2-af69-2cbb70393cba",
                 "values": {
-                  "8a831010-bbed-4935-83bf-6c16d639486b": "false",
-                  "98b0829f-e10a-4b83-97d5-5e794c423523": "\"Learn\"",
-                  "7c6979e7-1c01-4bfd-8475-c75e928dda16": "false"
+                  "8a831010-bbed-4935-83bf-6c16d639486b": "false"
                 }
               },
               "identifier": "NavBarLevel"
@@ -26878,8 +26878,8 @@
             {
               "objID": "eb6b9518-b412-4972-a2ab-8d433d2cbb00",
               "action": "changeScreen",
-              "screen": "ClearSensors",
-              "screenType": "literal",
+              "screen": "\"Level\" + 1",
+              "screenType": "expression",
               "fadeMode": "FADE_IN",
               "fadeModeType": "literal",
               "speed": 200,
