@@ -9,6 +9,7 @@ enum class LoraUplink : uint8_t {
     Temperature = 1 << 0, // FPort 10
     Energy = 1 << 1,      // FPort 20
     Gps = 1 << 2,         // FPort 40
+    Memory = 1 << 3,      // FPort 50
 };
 
 void lora_service_init();

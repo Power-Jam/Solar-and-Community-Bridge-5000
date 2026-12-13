@@ -71,6 +71,7 @@
 #define LORA_AUTO_BATTERY_MINUTES 0
 #define LORA_AUTO_TEMPERATURE_MINUTES 0
 #define LORA_AUTO_GPS_MINUTES 0
+#define LORA_AUTO_MEMORY_MINUTES 0
 #define LORA_AUTO_RETRY_MINUTES 30
 // The GPS needs a few minutes for a fix after power-up: look again sooner for it. The automatic
 // location goes once per calendar day (GPS date, kept in flash), also across restarts.

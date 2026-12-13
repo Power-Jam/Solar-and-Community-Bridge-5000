@@ -16,11 +16,8 @@
 #include "wifi_screen.h"
 #include "rfid.h"
 #include "users_service.h"
+#include "memory_stats.h"
 #include "shop_dashboard.h"
-
-#include <LittleFS.h>
-#include <esp_heap_caps.h>
-#include <esp_ota_ops.h>
 
 #include <cstring>
 #include <cstdlib>
@@ -553,33 +550,52 @@ extern "C" void landing_screen_init()
     lv_obj_t *status = create_card(landing_screen, 680, BottomY, 320, BottomHeight);
     add_label(status, 16, 16, "TTN / CLASS A", Accent, &lv_font_montserrat_20);
     lora_status_label = lv_label_create(status);
-    lv_obj_set_pos(lora_status_label, 16, 52);
-    lv_obj_set_size(lora_status_label, 256, 72);
+    lv_obj_set_pos(lora_status_label, 16, 48);
+    lv_obj_set_size(lora_status_label, 256, 52);
     lv_label_set_long_mode(lora_status_label, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_color(lora_status_label, Muted, LV_PART_MAIN);
     lv_label_set_text(lora_status_label, lora_status);
 
     downlink_status_label = lv_label_create(status);
-    lv_obj_set_pos(downlink_status_label, 16, 132);
-    lv_obj_set_size(downlink_status_label, 256, 72);
+    lv_obj_set_pos(downlink_status_label, 16, 104);
+    lv_obj_set_size(downlink_status_label, 256, 52);
     lv_label_set_long_mode(downlink_status_label, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_color(downlink_status_label, Muted, LV_PART_MAIN);
     lv_label_set_text(downlink_status_label, downlink_status);
 
-    const char *uplink_labels[] = {"Temp", "Energy", "GPS"};
+    // The send buttons, two by two under a small title, as wide together as "Mijn schermen".
+    // Darker than the card with a thin accent edge, so they stand out from it; green when pressed.
+    add_label(status, 16, 162, "SEND VIA LORA", Muted);
+    const char *uplink_labels[] = {LV_SYMBOL_UPLOAD "  Temp", LV_SYMBOL_UPLOAD "  Energy",
+                                   LV_SYMBOL_UPLOAD "  GPS", LV_SYMBOL_UPLOAD "  Memory"};
     const LoraUplink uplinks[] = {LoraUplink::Temperature, LoraUplink::Energy,
-                                  LoraUplink::Gps};
-    for (size_t i = 0; i < 3; ++i) {
+                                  LoraUplink::Gps, LoraUplink::Memory};
+    constexpr int SendWidth = (256 - 8) / 2;
+    constexpr int SendHeight = 36;
+    for (size_t i = 0; i < 4; ++i) {
         lv_obj_t *uplink_button = create_button(
-            status, 16 + static_cast<int>(i) * 88, 214, 80, 40,
+            status, 16 + static_cast<int>(i % 2) * (SendWidth + 8),
+            182 + static_cast<int>(i / 2) * (SendHeight + 8), SendWidth, SendHeight,
             uplink_labels[i], false);
+        lv_obj_set_style_bg_color(uplink_button, Background, LV_PART_MAIN);
+        lv_obj_set_style_border_width(uplink_button, 1, LV_PART_MAIN);
+        lv_obj_set_style_border_color(uplink_button, Accent, LV_PART_MAIN);
+        lv_obj_set_style_border_opa(uplink_button, LV_OPA_50, LV_PART_MAIN);
+        lv_obj_set_style_shadow_width(uplink_button, 0, LV_PART_MAIN);
+        lv_obj_set_style_bg_color(uplink_button, Accent, LV_PART_MAIN | LV_STATE_PRESSED);
+        lv_obj_t *uplink_label = lv_obj_get_child(uplink_button, 0);
+        lv_obj_set_style_text_font(uplink_label, &lv_font_montserrat_16, LV_PART_MAIN);
+        // A label does not get its button's pressed state: let it take the colour from the button.
+        lv_obj_remove_local_style_prop(uplink_label, LV_STYLE_TEXT_COLOR, LV_PART_MAIN);
+        lv_obj_set_style_text_color(uplink_button, Text, LV_PART_MAIN);
+        lv_obj_set_style_text_color(uplink_button, Background, LV_PART_MAIN | LV_STATE_PRESSED);
         lv_obj_add_event_cb(uplink_button, lora_uplink_button_event,
                             LV_EVENT_CLICKED,
                             reinterpret_cast<void *>(
                                 static_cast<intptr_t>(uplinks[i])));
     }
 
-    lv_obj_t *button = create_button(status, 16, 266, 256, 48, "Mijn schermen", true);
+    lv_obj_t *button = create_button(status, 16, 270, 256, 44, "Mijn schermen", true);
     lv_obj_add_event_cb(button, open_existing_screens, LV_EVENT_CLICKED, nullptr);
 
     wifi_screen_create(landing_screen);
@@ -637,39 +653,25 @@ void update_memory()
     if (!memory_labels[0] || (!first && now - last_ms < 2000)) {
         return;
     }
+    first = false;
     last_ms = now;
+    MemoryStats stats{};
+    memory_stats_read(&stats);
     char text[40];
 
-    const size_t psram_total = heap_caps_get_total_size(MALLOC_CAP_SPIRAM);
-    const size_t psram_used = psram_total - heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
-    format_mb(text, sizeof(text), "PSRAM", psram_used, psram_total);
-    set_memory_line(memory_labels[0], text, psram_used, psram_total);
-
-    const size_t ram_total = heap_caps_get_total_size(MALLOC_CAP_INTERNAL);
-    const size_t ram_used = ram_total - heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
-    snprintf(text, sizeof(text), "RAM %u/%u KB", static_cast<unsigned>(ram_used / 1024),
-             static_cast<unsigned>(ram_total / 1024));
-    set_memory_line(memory_labels[1], text, ram_used, ram_total);
-
-    if (first) {
-        // The firmware does not change while it runs; ESP.getSketchSize() reads the whole image.
-        const size_t app_used = ESP.getSketchSize();
-        const esp_partition_t *running = esp_ota_get_running_partition();
-        const size_t app_total = running ? running->size : 0;
-        format_mb(text, sizeof(text), "App", app_used, app_total);
-        set_memory_line(memory_labels[2], text, app_used, app_total);
-    }
-
-    // Zero when the pictures partition is not mounted (nothing uploaded yet).
-    const size_t files_total = LittleFS.totalBytes();
-    if (files_total) {
-        const size_t files_used = LittleFS.usedBytes();
-        format_mb(text, sizeof(text), "Files", files_used, files_total);
-        set_memory_line(memory_labels[3], text, files_used, files_total);
+    format_mb(text, sizeof(text), "PSRAM", stats.psram_used, stats.psram_total);
+    set_memory_line(memory_labels[0], text, stats.psram_used, stats.psram_total);
+    snprintf(text, sizeof(text), "RAM %u/%u KB", static_cast<unsigned>(stats.ram_used / 1024),
+             static_cast<unsigned>(stats.ram_total / 1024));
+    set_memory_line(memory_labels[1], text, stats.ram_used, stats.ram_total);
+    format_mb(text, sizeof(text), "App", stats.app_used, stats.app_total);
+    set_memory_line(memory_labels[2], text, stats.app_used, stats.app_total);
+    if (stats.files_total) {
+        format_mb(text, sizeof(text), "Files", stats.files_used, stats.files_total);
+        set_memory_line(memory_labels[3], text, stats.files_used, stats.files_total);
     } else {
         set_memory_line(memory_labels[3], "Files --", 0, 0);
     }
-    first = false;
 }
 
 // Four times a second: each RFID reader, redrawn only when something changed.
