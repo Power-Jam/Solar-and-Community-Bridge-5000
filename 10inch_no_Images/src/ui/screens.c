@@ -2566,10 +2566,13 @@ void create_screen_level1() {
                 }
                 {
                     // lesson_step_clear_text
-                    lv_obj_t *obj = lv_image_create(parent_obj);
+                    lv_obj_t *obj = lv_label_create(parent_obj);
                     objects.lesson_step_clear_text = obj;
-                    lv_obj_set_pos(obj, 211, 172);
+                    lv_obj_set_pos(obj, 206, 168);
                     lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+                    lv_obj_set_style_text_color(obj, lv_color_hex(0x1b3427), LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_obj_set_style_text_font(obj, &ui_font_quicksand_bold_38, LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_label_set_text_static(obj, "Take all the tiles off the readers!");
                 }
                 {
                     // lesson_clear_reader_1
