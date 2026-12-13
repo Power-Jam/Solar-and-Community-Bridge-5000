@@ -345,6 +345,12 @@ typedef struct _objects_t {
     lv_obj_t *lesson_step_0_card_0;
     lv_obj_t *lesson_step_0_pic_0;
     lv_obj_t *lesson_step_0_pic_1;
+    lv_obj_t *lesson_step_clear;
+    lv_obj_t *lesson_step_clear_card_0;
+    lv_obj_t *lesson_step_clear_text;
+    lv_obj_t *lesson_clear_reader_1;
+    lv_obj_t *lesson_clear_reader_2;
+    lv_obj_t *lesson_clear_reader_3;
     lv_obj_t *lesson_step_1;
     lv_obj_t *lesson_step_1_card_0;
     lv_obj_t *lesson_step_1_pic_0;
