@@ -34,7 +34,7 @@
 #define LCD_VBP 23
 #define LCD_VFP 21
 
-// LoRaWAN OTAA credentials; replace these placeholders with the TTN device values.
+// LoRaWAN OTAA credentials; replace these placeholders with the ChirpStack device values.
 #define LORA_DEV_EUI UINT64_C(0x70B3D57ED0079BC7)
 #define LORA_JOIN_EUI UINT64_C(0x0000000000000000)
 #define LORA_APP_KEY {0x5A, 0xE4, 0x45, 0xD1, 0x84, 0xE3, 0x2A, 0x0C, 0xEB, 0x27, 0xBB, 0x69, 0x83, 0x05, 0xC0, 0xF9}
@@ -51,31 +51,32 @@
 #define LORA_GPIO_TX_ENABLE 52
 
 #define LORA_TCXO_VOLTAGE 1.8f
-// Airtime per hour. The board is on about 3 hours a day: 3 h x 10 s = 30 s a day, the TTN fair
-// use limit (and well under the legal 1% = 36 s per hour). Lower it to 1250 for a board that
-// stays on all day.
-#define LORA_AIRTIME_ALLOWANCE_MS_PER_HOUR 10000
+// Airtime per hour. Legal limit (1% duty cycle in 868.0-868.6 MHz) is 36 s per hour: never set
+// it above 36000. The four automatic uplinks every minute use about 13 s per hour at SF7
+// (about 46 + 46 + 57 + 67 ms each round); 20000 gives them room and leaves margin for joins.
+// Our own ChirpStack server has no fair use limit; only the legal one counts.
+#define LORA_AIRTIME_ALLOWANCE_MS_PER_HOUR 20000
+
+// Highest transmit power in dBm (radio output). Legal limit in 868.0-868.6 MHz is 25 mW ERP,
+// about 16 dBm EIRP, antenna gain included: 10 dBm is legal with antennas up to 6 dBi.
+// The gateway is close (RSSI about -60 dBm), so this leaves plenty of signal.
+// Bigger antenna: keep LORA_TX_POWER_MAX_DBM + antenna gain (dBi) <= 16, even numbers only.
+#define LORA_TX_POWER_MAX_DBM 10
 
 // Spreading factor for every join attempt and every uplink (7..12). A failed join is tried
-// again on the same SF after the wait time. ADR is off, so TTN cannot change it.
+// again on the same SF after the wait time. ADR is off, so ChirpStack cannot change it.
 #define LORA_SF 7
 
 // The only uplink frequency, one of the three EU868 default channels (the only ones allowed
 // for joining): 0 = 868.1 MHz, 1 = 868.3 MHz, 2 = 868.5 MHz.
 #define LORA_CHANNEL_INDEX 1
 
-// Automatic uplinks, in minutes (0 = only with the dashboard button). Counted from joining TTN,
-// and again from every send of that type (a button press too). When there is nothing to send
-// yet (no GPS fix, no battery reading) it is tried again after LORA_AUTO_RETRY_MINUTES.
-// Automatic sending is off for now: only the buttons send. Normal values: 15, 30, (24 * 60).
-#define LORA_AUTO_BATTERY_MINUTES 0
-#define LORA_AUTO_TEMPERATURE_MINUTES 0
-#define LORA_AUTO_GPS_MINUTES 0
-#define LORA_AUTO_MEMORY_MINUTES 0
-#define LORA_AUTO_RETRY_MINUTES 30
-// The GPS needs a few minutes for a fix after power-up: look again sooner for it. The automatic
-// location goes once per calendar day (GPS date, kept in flash), also across restarts.
-#define LORA_AUTO_GPS_RETRY_MINUTES 5
+// Automatic uplinks: every reading (battery, temperature, GPS, memory) goes every
+// LORA_AUTO_MINUTES (0 = only with the dashboard buttons). Counted from joining, and again from
+// every send of that type (a button press too). When there is nothing to send yet (no GPS fix, no battery reading) it is
+// tried again at the next interval. At 1 minute the airtime limit spaces the four sends out
+// within the minute (about 13 s on air per hour).
+#define LORA_AUTO_MINUTES 1
 
 // First INA226, between the solar panel and the inverter module, at its default 0x40
 // (A0 and A1 to GND).
