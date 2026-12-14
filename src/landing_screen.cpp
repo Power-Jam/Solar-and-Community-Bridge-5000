@@ -14,6 +14,7 @@
 #include "time_service.h"
 #include "wifi_service.h"
 #include "wifi_screen.h"
+#include "lora_screen.h"
 #include "rfid.h"
 #include "users_service.h"
 #include "memory_stats.h"
@@ -167,6 +168,30 @@ void wifi_button_event(lv_event_t *event)
         current_screen = Screen::Wifi;
         wifi_screen_open();
     }
+}
+
+// The LoRa card's small buttons: darker than the card with a thin accent edge, so they stand
+// out from it; green when pressed.
+void style_outline_button(lv_obj_t *button)
+{
+    lv_obj_set_style_bg_color(button, Background, LV_PART_MAIN);
+    lv_obj_set_style_border_width(button, 1, LV_PART_MAIN);
+    lv_obj_set_style_border_color(button, Accent, LV_PART_MAIN);
+    lv_obj_set_style_border_opa(button, LV_OPA_50, LV_PART_MAIN);
+    lv_obj_set_style_shadow_width(button, 0, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(button, Accent, LV_PART_MAIN | LV_STATE_PRESSED);
+    lv_obj_t *label = lv_obj_get_child(button, 0);
+    lv_obj_set_style_text_font(label, &lv_font_montserrat_16, LV_PART_MAIN);
+    // A label does not get its button's pressed state: let it take the colour from the button.
+    lv_obj_remove_local_style_prop(label, LV_STYLE_TEXT_COLOR, LV_PART_MAIN);
+    lv_obj_set_style_text_color(button, Text, LV_PART_MAIN);
+    lv_obj_set_style_text_color(button, Background, LV_PART_MAIN | LV_STATE_PRESSED);
+}
+
+// The LoRa page (lora_screen.cpp): details and the LoRa messages.
+void lora_page_event(lv_event_t *)
+{
+    lora_screen_open();
 }
 }
 
@@ -548,7 +573,13 @@ extern "C" void landing_screen_init()
     }
 
     lv_obj_t *status = create_card(landing_screen, 680, BottomY, 320, BottomHeight);
-    add_label(status, 16, 16, "TTN / CLASS A", Accent, &lv_font_montserrat_20);
+    add_label(status, 16, 16, "CHIRPSTACK", Accent, &lv_font_montserrat_20);
+
+    // Opens the LoRa page: everything the radio knows and the LoRa messages.
+    lv_obj_t *info_button = create_button(status, 192, 10, 80, 32, LV_SYMBOL_LIST " Info", false);
+    style_outline_button(info_button);
+    lv_obj_add_event_cb(info_button, lora_page_event, LV_EVENT_CLICKED, nullptr);
+
     lora_status_label = lv_label_create(status);
     lv_obj_set_pos(lora_status_label, 16, 48);
     lv_obj_set_size(lora_status_label, 256, 52);
@@ -577,18 +608,7 @@ extern "C" void landing_screen_init()
             status, 16 + static_cast<int>(i % 2) * (SendWidth + 8),
             182 + static_cast<int>(i / 2) * (SendHeight + 8), SendWidth, SendHeight,
             uplink_labels[i], false);
-        lv_obj_set_style_bg_color(uplink_button, Background, LV_PART_MAIN);
-        lv_obj_set_style_border_width(uplink_button, 1, LV_PART_MAIN);
-        lv_obj_set_style_border_color(uplink_button, Accent, LV_PART_MAIN);
-        lv_obj_set_style_border_opa(uplink_button, LV_OPA_50, LV_PART_MAIN);
-        lv_obj_set_style_shadow_width(uplink_button, 0, LV_PART_MAIN);
-        lv_obj_set_style_bg_color(uplink_button, Accent, LV_PART_MAIN | LV_STATE_PRESSED);
-        lv_obj_t *uplink_label = lv_obj_get_child(uplink_button, 0);
-        lv_obj_set_style_text_font(uplink_label, &lv_font_montserrat_16, LV_PART_MAIN);
-        // A label does not get its button's pressed state: let it take the colour from the button.
-        lv_obj_remove_local_style_prop(uplink_label, LV_STYLE_TEXT_COLOR, LV_PART_MAIN);
-        lv_obj_set_style_text_color(uplink_button, Text, LV_PART_MAIN);
-        lv_obj_set_style_text_color(uplink_button, Background, LV_PART_MAIN | LV_STATE_PRESSED);
+        style_outline_button(uplink_button);
         lv_obj_add_event_cb(uplink_button, lora_uplink_button_event,
                             LV_EVENT_CLICKED,
                             reinterpret_cast<void *>(
@@ -598,6 +618,7 @@ extern "C" void landing_screen_init()
     lv_obj_t *button = create_button(status, 16, 270, 256, 44, "Mijn schermen", true);
     lv_obj_add_event_cb(button, open_existing_screens, LV_EVENT_CLICKED, nullptr);
 
+    lora_screen_create(landing_screen);
     wifi_screen_create(landing_screen);
     update_wifi_fields();
     create_dashboard_access();
@@ -785,6 +806,7 @@ extern "C" void landing_screen_tick()
     update_clock();
     update_rfid();
     update_memory();
+    lora_screen_tick();
     if (wifi_read_status(wifi_status, sizeof(wifi_status))) {
         update_wifi_fields();
     }

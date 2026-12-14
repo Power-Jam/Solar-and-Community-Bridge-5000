@@ -1,4 +1,4 @@
-// TTN uplink payload formatter (Applications > Payload formatters > Uplink > Custom Javascript).
+// ChirpStack (v4) uplink codec: Device profiles > Codec > JavaScript functions.
 // Decodes the binary uplinks built in src/lora_service.cpp into the fields the
 // mqttdashboard "solar" profile expects. All values are big-endian.
 //

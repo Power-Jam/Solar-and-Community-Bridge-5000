@@ -5,6 +5,7 @@
 #include "ina_service.h"
 #include "memory_stats.h"
 #include "temp_service.h"
+#include "time_service.h"
 
 #include <Arduino.h>
 #include <Preferences.h>
@@ -16,6 +17,7 @@
 #include <freertos/task.h>
 #include <algorithm>
 #include <climits>
+#include <cstdarg>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -34,6 +36,67 @@ QueueHandle_t downlink_queue;
 struct DownlinkMessage {
     char text[256];
 };
+
+constexpr const char *StorageNamespace = "crow-lora";
+
+// The LoRa page's numbers, written by the radio task, read by the dashboard.
+portMUX_TYPE info_lock = portMUX_INITIALIZER_UNLOCKED;
+LoraInfo info{};
+// Airtime per minute over the last hour, for "airtime last hour".
+uint32_t airtime_bucket_ms[60];
+uint32_t airtime_bucket_minute[60];
+
+void record_airtime(uint32_t airtime_ms)
+{
+    const uint32_t minute = millis() / 60000;
+    const size_t index = minute % 60;
+    taskENTER_CRITICAL(&info_lock);
+    if (airtime_bucket_minute[index] != minute) {
+        airtime_bucket_minute[index] = minute;
+        airtime_bucket_ms[index] = 0;
+    }
+    airtime_bucket_ms[index] += airtime_ms;
+    taskEXIT_CRITICAL(&info_lock);
+}
+
+// The last LogLines messages, for the terminal on the dashboard's LoRa page.
+constexpr size_t LogLines = 40;
+constexpr size_t LogLineSize = 128;
+char log_lines[LogLines][LogLineSize];
+size_t log_next = 0;   // the slot the next line goes into
+size_t log_count = 0;
+uint32_t log_version = 0;
+
+// Prints "[LoRa] ..." on the serial monitor and keeps the line, with the time, for the page.
+void lora_log(const char *format, ...)
+{
+    char text[LogLineSize - 12];
+    va_list args;
+    va_start(args, format);
+    vsnprintf(text, sizeof(text), format, args);
+    va_end(args);
+    Serial.printf("[LoRa] %s\n", text);
+
+    char line[LogLineSize];
+    struct tm local {};
+    if (time_service_now(&local)) {
+        snprintf(line, sizeof(line), "%02d:%02d:%02d  %s", local.tm_hour, local.tm_min,
+                 local.tm_sec, text);
+    } else {
+        // Before the clock is set: the time since start-up.
+        const uint32_t seconds = millis() / 1000;
+        snprintf(line, sizeof(line), "+%02lu:%02lu:%02lu  %s",
+                 static_cast<unsigned long>(seconds / 3600),
+                 static_cast<unsigned long>(seconds / 60 % 60),
+                 static_cast<unsigned long>(seconds % 60), text);
+    }
+    taskENTER_CRITICAL(&info_lock);
+    memcpy(log_lines[log_next], line, sizeof(line));
+    log_next = (log_next + 1) % LogLines;
+    log_count = std::min(log_count + 1, LogLines);
+    ++log_version;
+    taskEXIT_CRITICAL(&info_lock);
+}
 
 constexpr uint8_t AllUplinks = static_cast<uint8_t>(LoraUplink::Temperature) |
                                static_cast<uint8_t>(LoraUplink::Energy) |
@@ -90,7 +153,7 @@ const char *build_uplink(uint8_t kind, Uplink &uplink)
 #if TEMP_MOCK_WHEN_MISSING
             // Mock reading: 21.00 C .. 23.99 C so successive uplinks differ.
             celsius = 21.0f + static_cast<float>(esp_random() % 300) / 100.0f;
-            Serial.printf("[LoRa] DS18B20 missing, sending mock temperature %.2f C\n", celsius);
+            lora_log("DS18B20 missing, sending mock temperature %.2f C", celsius);
 #else
             return "no current DS18B20 reading";
 #endif
@@ -142,11 +205,11 @@ const char *build_uplink(uint8_t kind, Uplink &uplink)
 
 void publish_status(const char *text)
 {
-    Serial.printf("[LoRa] %s\n", text);
+    lora_log("%s", text);
     StatusMessage status{};
     strlcpy(status.text, text, sizeof(status.text));
     if (status_queue && xQueueOverwrite(status_queue, &status) != pdTRUE) {
-        Serial.println("[LoRa] Unable to publish LoRaWAN status");
+        lora_log("Unable to publish LoRaWAN status");
     }
 }
 
@@ -174,9 +237,9 @@ void publish_downlink(uint8_t port, const uint8_t *data, size_t length)
         }
     }
 
-    Serial.printf("[LoRa] Downlink received / %s\n", message.text);
+    lora_log("Downlink received / %s", message.text);
     if (!downlink_queue || xQueueOverwrite(downlink_queue, &message) != pdTRUE) {
-        Serial.println("[LoRa] Unable to publish LoRaWAN downlink");
+        lora_log("Unable to publish LoRaWAN downlink");
     }
 }
 
@@ -195,10 +258,18 @@ uint32_t airtime_delay(uint32_t airtime_ms, uint32_t allowance_ms_per_hour)
     return interval > INT32_MAX ? INT32_MAX : static_cast<uint32_t>(interval);
 }
 
+// EU868 with the transmit power capped at LORA_TX_POWER_MAX_DBM (see board_config.h).
+const LoRaWANBand_t *capped_eu868()
+{
+    static LoRaWANBand_t band = EU868;
+    band.powerMax = LORA_TX_POWER_MAX_DBM;
+    return &band;
+}
+
 class PersistentNode : public LoRaWANNode {
 public:
     PersistentNode(PhysicalLayer *physical_layer, Preferences &storage)
-        : LoRaWANNode(physical_layer, &EU868), storage_(storage)
+        : LoRaWANNode(physical_layer, capped_eu868()), storage_(storage)
     {
     }
 
@@ -260,7 +331,7 @@ public:
     }
 
     // Only one uplink frequency: every channel but the chosen EU868 default channel is removed,
-    // also the extra ones TTN adds in the join accept (CFList) or with MAC commands later.
+    // also the extra ones ChirpStack adds in the join accept (CFList) or with MAC commands later.
     // Called before every join and every uplink. RX1 answers on the same frequency.
     void pin_channel()
     {
@@ -279,6 +350,7 @@ public:
     void account_airtime()
     {
         const uint32_t airtime = getLastToA();
+        record_airtime(airtime);
         const uint32_t allowance = std::min<uint32_t>(
             band->dutyCycle, dutyCycle ? dutyCycle : band->dutyCycle);
         const uint32_t public_allowance =
@@ -303,7 +375,7 @@ void radio_task(void *)
         any_network_key |= network_key[i];
     }
 
-    // An all-zero JoinEUI is valid on TTN, so only the DevEUI and keys are checked.
+    // An all-zero JoinEUI is valid on ChirpStack, so only the DevEUI and keys are checked.
     if (LORA_DEV_EUI == 0 || any_app_key == 0 || any_network_key == 0) {
         publish_status("Configure LoRaWAN DevEUI and keys in board_config.h");
         vTaskSuspend(nullptr);
@@ -317,7 +389,7 @@ void radio_task(void *)
                   SPISettings(2000000, MSBFIRST, SPI_MODE0));
     SX1262 radio(&module);
     Preferences storage;
-    if (!storage.begin("crow-lora", false)) {
+    if (!storage.begin(StorageNamespace, false)) {
         publish_status("LoRaWAN NVS unavailable; radio stopped");
         vTaskSuspend(nullptr);
     }
@@ -368,44 +440,37 @@ void radio_task(void *)
     uint8_t pending = 0;
 
     // Automatic uplinks: each type is queued when its time has come, and the airtime limit
-    // spaces them out like button presses. The first ones go right after joining TTN.
+    // spaces them out like button presses. The first ones go right after joining ChirpStack.
     struct AutoUplink {
         uint8_t kind;
         uint32_t interval_ms;
-        uint32_t retry_ms;
         uint32_t due_ms;
         bool started;
     };
+    constexpr uint32_t start_interval_ms = LORA_AUTO_MINUTES * 60000UL;
     AutoUplink schedule[] = {
-        {static_cast<uint8_t>(LoraUplink::Energy), LORA_AUTO_BATTERY_MINUTES * 60000UL,
-         LORA_AUTO_RETRY_MINUTES * 60000UL},
-        {static_cast<uint8_t>(LoraUplink::Temperature), LORA_AUTO_TEMPERATURE_MINUTES * 60000UL,
-         LORA_AUTO_RETRY_MINUTES * 60000UL},
-        {static_cast<uint8_t>(LoraUplink::Gps), LORA_AUTO_GPS_MINUTES * 60000UL,
-         LORA_AUTO_GPS_RETRY_MINUTES * 60000UL},
-        {static_cast<uint8_t>(LoraUplink::Memory), LORA_AUTO_MEMORY_MINUTES * 60000UL,
-         LORA_AUTO_RETRY_MINUTES * 60000UL},
+        {static_cast<uint8_t>(LoraUplink::Energy), start_interval_ms},
+        {static_cast<uint8_t>(LoraUplink::Temperature), start_interval_ms},
+        {static_cast<uint8_t>(LoraUplink::Gps), start_interval_ms},
+        {static_cast<uint8_t>(LoraUplink::Memory), start_interval_ms},
     };
-    // After a send the next one is due after the interval; when there was nothing to send
-    // (no fix, no reading) after the shorter retry time.
-    auto reschedule = [&](uint8_t kind, bool sent) {
+    // The next one is due one interval later, also when there was nothing to send (no fix,
+    // no reading).
+    auto reschedule = [&](uint8_t kind) {
         for (AutoUplink &entry : schedule) {
             if (entry.kind == kind && entry.interval_ms) {
-                const uint32_t delay_ms =
-                    sent ? entry.interval_ms : std::min(entry.interval_ms, entry.retry_ms);
-                entry.due_ms = millis() + delay_ms;
+                entry.due_ms = millis() + entry.interval_ms;
                 entry.started = true;
             }
         }
     };
 
-    // The automatic location goes once per calendar day: the GPS date of the last one is kept
-    // in flash, so restarts on the same day do not send it again. A button press always sends.
-    constexpr uint8_t GpsKind = static_cast<uint8_t>(LoraUplink::Gps);
-    bool gps_is_automatic = false;
-    uint32_t gps_sent_date = storage.getUInt("gps_date", 0);
-
     for (;;) {
+        taskENTER_CRITICAL(&info_lock);
+        info.joined = node.isActivated();
+        info.wait_ms = node.wait_ms();
+        taskEXIT_CRITICAL(&info_lock);
+
         if (node.isActivated()) {
             const uint32_t now = millis();
             for (AutoUplink &entry : schedule) {
@@ -416,10 +481,7 @@ void radio_task(void *)
                     // for airtime; set properly once it has been sent.
                     entry.due_ms = now + entry.interval_ms;
                     if (!(pending & entry.kind)) {
-                        Serial.printf("[LoRa] Automatic %s uplink\n", uplink_name(entry.kind));
-                        if (entry.kind == GpsKind) {
-                            gps_is_automatic = true;
-                        }
+                        lora_log("Automatic %s uplink", uplink_name(entry.kind));
                     }
                     pending |= entry.kind;
                 }
@@ -430,7 +492,7 @@ void radio_task(void *)
             const unsigned join_sf = LORA_SF;
             char join_status[160];
             snprintf(join_status, sizeof(join_status),
-                     "Joining TTN / LoRaWAN 1.1 / SF%u...", join_sf);
+                     "Joining ChirpStack / LoRaWAN 1.1 / SF%u...", join_sf);
             publish_status(join_status);
             result = node.setDatarate(LoraDatarate);
             if (result == RADIOLIB_ERR_NONE) {
@@ -447,11 +509,11 @@ void radio_task(void *)
                 if (joined) {
                     join_retry_ms = 60000;
                     snprintf(join_status, sizeof(join_status),
-                             "Connected to TTN / LoRaWAN 1.1 / SF%u", join_sf);
+                             "Connected to ChirpStack / LoRaWAN 1.1 / SF%u", join_sf);
                     publish_status(join_status);
                 } else {
                     snprintf(join_status, sizeof(join_status),
-                             "TTN join failed at SF%u (%d) / retrying", join_sf, result);
+                             "ChirpStack join failed at SF%u (%d) / retrying", join_sf, result);
                     publish_status(join_status);
                     node.defer(join_retry_ms, esp_random() % 60001U);
                     join_retry_ms =
@@ -467,14 +529,14 @@ void radio_task(void *)
         uint8_t command = 0;
         while (xQueueReceive(command_queue, &command, 0) == pdTRUE) {
             command &= AllUplinks;
-            Serial.printf("[LoRa] %s uplink requested (%s)\n",
+            lora_log("%s uplink requested (%s)",
                           uplink_name(command),
                           node.isActivated() ? "joined" : "not joined yet");
             if (!node.isActivated() || !node.can_transmit()) {
                 char status[160];
                 if (!node.isActivated()) {
                     snprintf(status, sizeof(status),
-                             "%s queued / waiting for TTN join",
+                             "%s queued / waiting for ChirpStack join",
                              uplink_name(command));
                 } else {
                     snprintf(status, sizeof(status),
@@ -484,9 +546,6 @@ void radio_task(void *)
                 }
                 publish_status(status);
             }
-            if (command & GpsKind) {
-                gps_is_automatic = false;
-            }
             pending |= command;
         }
         if (pending && node.isActivated() && node.can_transmit()) {
@@ -494,33 +553,16 @@ void radio_task(void *)
             const uint8_t kind = pending & static_cast<uint8_t>(-pending);
             pending &= static_cast<uint8_t>(~kind);
 
-            if (kind == GpsKind && gps_is_automatic) {
-                gps_is_automatic = false;
-                GpsFix fix{};
-                if (!gps_service_latest(&fix)) {
-                    publish_status("GPS not sent / waiting for a GPS fix");
-                    reschedule(kind, false);
-                    continue;
-                }
-                if (fix.date != 0 && fix.date == gps_sent_date) {
-                    Serial.printf("[LoRa] Location already sent today (%lu)\n",
-                                  static_cast<unsigned long>(fix.date));
-                    reschedule(kind, true);
-                    continue;
-                }
-            }
-
             Uplink uplink{};
             const char *error = build_uplink(kind, uplink);
+            reschedule(kind);
             if (error) {
                 char status[160];
                 snprintf(status, sizeof(status), "%s not sent / %s",
                          uplink_name(kind), error);
                 publish_status(status);
-                reschedule(kind, false);
                 continue;
             }
-            reschedule(kind, true);
 
             uint8_t downlink[255] = {};
             size_t downlink_length = sizeof(downlink);
@@ -530,7 +572,7 @@ void radio_task(void *)
                      "Sending %s / waiting for RX windows...", uplink_name(kind));
             publish_status(status);
             node.scheduleTransmission(millis());
-            // Set again before every uplink, in case a MAC command from TTN changed it.
+            // Set again before every uplink, in case a MAC command from ChirpStack changed it.
             node.setDatarate(LoraDatarate);
             node.pin_channel();
             result = node.sendReceive(uplink.data, uplink.length, uplink.port,
@@ -541,6 +583,27 @@ void radio_task(void *)
                 publish_downlink(downlink_event.fPort, downlink,
                                 downlink_length);
             }
+
+            taskENTER_CRITICAL(&info_lock);
+            if (result >= 0) {
+                ++info.uplinks_sent;
+                info.has_uplink = true;
+                info.last_uplink_name = uplink_name(kind);
+                info.last_uplink_ms = millis();
+                info.last_airtime_ms = node.getLastToA();
+                info.frame_counter = uplink_event.fCnt;
+                info.last_power_dbm = uplink_event.power;
+                info.last_frequency_mhz = uplink_event.freq;
+            }
+            if (result > 0) {
+                // For a downlink, RadioLib puts the RSSI in the event's power field.
+                ++info.downlinks_received;
+                info.has_downlink = true;
+                info.last_downlink_ms = millis();
+                info.downlink_rssi_dbm = downlink_event.power;
+                info.downlink_snr_db = radio.getSNR();
+            }
+            taskEXIT_CRITICAL(&info_lock);
             if (!node.healthy) {
                 publish_status("LoRaWAN NVS write failed; radio stopped");
                 vTaskSuspend(nullptr);
@@ -550,12 +613,6 @@ void radio_task(void *)
                 snprintf(status, sizeof(status),
                          "%s sent / fPort %u / RX status %d",
                          uplink_name(kind), uplink.port, result);
-                GpsFix fix{};
-                if (kind == GpsKind && gps_service_latest(&fix) && fix.date != 0 &&
-                    fix.date != gps_sent_date) {
-                    gps_sent_date = fix.date;
-                    storage.putUInt("gps_date", gps_sent_date);
-                }
             } else {
                 snprintf(status, sizeof(status),
                          "%s uplink failed (%d) / retry with button",
@@ -576,7 +633,7 @@ void lora_service_init()
     status_queue = xQueueCreate(1, sizeof(StatusMessage));
     downlink_queue = xQueueCreate(1, sizeof(DownlinkMessage));
     if (!command_queue || !status_queue || !downlink_queue) {
-        Serial.println("[LoRa] Unable to create LoRaWAN queues");
+        lora_log("Unable to create LoRaWAN queues");
         if (command_queue) {
             vQueueDelete(command_queue);
             command_queue = nullptr;
@@ -594,7 +651,7 @@ void lora_service_init()
 
     publish_status("Starting LoRaWAN...");
     if (xTaskCreate(radio_task, "lora", 12288, nullptr, 2, nullptr) != pdPASS) {
-        Serial.println("[LoRa] Unable to start LoRaWAN task");
+        lora_log("Unable to start LoRaWAN task");
         vQueueDelete(command_queue);
         vQueueDelete(status_queue);
         vQueueDelete(downlink_queue);
@@ -635,5 +692,51 @@ bool lora_service_read_downlink(char *destination, size_t capacity)
         return false;
     }
     strlcpy(destination, message.text, capacity);
+    return true;
+}
+
+void lora_service_info(LoraInfo *destination)
+{
+    if (!destination) {
+        return;
+    }
+    const uint32_t minute = millis() / 60000;
+    uint32_t last_hour_ms = 0;
+    taskENTER_CRITICAL(&info_lock);
+    *destination = info;
+    for (size_t i = 0; i < 60; ++i) {
+        if (airtime_bucket_ms[i] && minute - airtime_bucket_minute[i] < 60) {
+            last_hour_ms += airtime_bucket_ms[i];
+        }
+    }
+    taskEXIT_CRITICAL(&info_lock);
+    destination->airtime_last_hour_ms = last_hour_ms;
+}
+
+bool lora_service_read_log(char *destination, size_t capacity, uint32_t *version)
+{
+    if (!destination || capacity == 0 || !version) {
+        return false;
+    }
+    static char copy[LogLines][LogLineSize];
+    taskENTER_CRITICAL(&info_lock);
+    const uint32_t current = log_version;
+    const size_t count = log_count;
+    const size_t first = (log_next + LogLines - count) % LogLines;
+    if (current != *version) {
+        memcpy(copy, log_lines, sizeof(copy));
+    }
+    taskEXIT_CRITICAL(&info_lock);
+    if (current == *version) {
+        return false;
+    }
+    *version = current;
+    destination[0] = '\0';
+    for (size_t i = 0; i < count; ++i) {
+        if (i) {
+            strlcat(destination, "\n", capacity);
+        }
+        strlcat(destination, copy[(first + i) % LogLines], capacity);
+    }
     return true;
 }
