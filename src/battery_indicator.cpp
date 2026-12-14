@@ -5,7 +5,7 @@
 
 #include <lvgl.h>
 
-// The nav bar pictures (sd/assets/nav-bar*.jpg) have an empty light-green pill where the battery
+// The nav bar picture sd/assets/nav/battery.jpg is an empty light-green pill where the battery
 // goes; the transparent battery buttons from EEZ lie exactly on it (80 x 40). This draws an
 // outlined battery that fills with the charge, and the percentage next to it, in each button.
 namespace
@@ -45,6 +45,8 @@ Indicator indicators[] = {
     {&objects.nav_bar_profile__battery_button_no_coins},
     {&objects.nav_bar_shop__battery_button},
     {&objects.nav_bar_shop__battery_button_no_coins},
+    {&objects.nav_bar_avatar_shop__battery_button},
+    {&objects.nav_bar_avatar_shop__battery_button_no_coins},
     {&objects.nav_bar_ai_forecast__battery_button, false},
     {&objects.nav_bar_ai_forecast__battery_button_no_coins, false},
 };

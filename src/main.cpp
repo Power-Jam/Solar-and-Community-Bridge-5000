@@ -10,6 +10,7 @@
 #include "ui.h"
 #include "landing_screen.h"
 #include "lesson_service.h"
+#include "avatar_shop.h"
 #include "shop_service.h"
 #include "users_service.h"
 #include "screen_backgrounds.h"
@@ -25,10 +26,26 @@
 #include "temp_service.h"
 #include "time_service.h"
 #include "wifi_service.h"
+#include "api_service.h"
+
+#include <atomic>
 
 namespace
 {
     lv_display_t *display = nullptr;
+
+#if ASSETS_ON_SD_CARD
+    // The picture loader needs two things: WiFi must have set up the shared SDMMC host, and the
+    // screens must have registered their pictures. Whichever comes last starts it.
+    std::atomic<uint8_t> storage_gates{0};
+
+    void open_storage_gate()
+    {
+        if (storage_gates.fetch_add(1) + 1 == 2) {
+            sd_service_start();
+        }
+    }
+#endif
 
     void lvgl_task(void *)
     {
@@ -37,6 +54,7 @@ namespace
             ui_tick();
             users_tick();
             shop_tick();
+            avatar_shop_tick();
             lesson_tick();
             landing_screen_tick();
             screen_backgrounds_tick();
@@ -89,6 +107,21 @@ void setup()
     }
     audio_service_init();
 
+    // Dashboard services first (WiFi, LoRa, temperature, GPS have priority), then the screens.
+    // None of them touch LVGL: the screens read their results from queues later.
+    sd_service_init();
+#if ASSETS_ON_SD_CARD
+    // The SD card shares the SDMMC host with the WiFi chip, so it may only start once WiFi has set it up.
+    wifi_init(open_storage_gate);
+#else
+    wifi_init([] {});
+#endif
+    api_init();
+    lora_service_init();
+    temp_service_init();
+    gps_service_init();
+    ina_service_init(i2c_ready);
+
     display = display_init();
     if (!display)
     {
@@ -100,24 +133,19 @@ void setup()
     screen_backgrounds_init();
     users_init();
     shop_init();
+    avatar_shop_init();
     lesson_init();
     landing_screen_init();
     battery_indicator_init();
     energy_overview_init();
     tutorial_init();
     splash_screen_init();
-    sd_service_init();
+    // Pictures load only now: screen_backgrounds_init() has just told the loader which files to read.
 #if ASSETS_ON_SD_CARD
-    // The SD card shares the SDMMC host with the WiFi chip, so it starts once WiFi has set it up.
-    wifi_init(sd_service_start);
+    open_storage_gate();
 #else
     sd_service_start();
-    wifi_init([] {});
 #endif
-    lora_service_init();
-    gps_service_init();
-    ina_service_init(i2c_ready);
-    temp_service_init();
     if (touch_available) {
         touch_setup_lvgl(display);
     }

@@ -10,7 +10,7 @@
 // Backlight brightness in percent: normal use, and after BLIGHT_DIM_AFTER_MS without a touch.
 #define BLIGHT_ACTIVE_PERCENT 100
 #define BLIGHT_DIM_PERCENT 80
-#define BLIGHT_DIM_AFTER_MS 60000
+#define BLIGHT_DIM_AFTER_MS 600000
 
 #define TOUCH_GPIO_RST 40
 #define TOUCH_GPIO_INT 42
@@ -71,6 +71,7 @@
 #define LORA_AUTO_BATTERY_MINUTES 0
 #define LORA_AUTO_TEMPERATURE_MINUTES 0
 #define LORA_AUTO_GPS_MINUTES 0
+#define LORA_AUTO_MEMORY_MINUTES 0
 #define LORA_AUTO_RETRY_MINUTES 30
 // The GPS needs a few minutes for a fix after power-up: look again sooner for it. The automatic
 // location goes once per calendar day (GPS date, kept in flash), also across restarts.

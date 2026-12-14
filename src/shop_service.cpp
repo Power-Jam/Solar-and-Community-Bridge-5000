@@ -1,194 +1,283 @@
 #include "shop_service.h"
 
+#include "api_service.h"
+#include "craft_money.h"
 #include "eez-flow.h"
-#include "screen_backgrounds.h"
+#include "product_images.h"
 #include "screens.h"
-#include "users_service.h"
 #include "vars.h"
 
 #include <lvgl.h>
 
 #include <cstdio>
 
+// The shop page is the craft shop's catalogue: every active product with its photo, name, price in
+// Rand and whether it can be had. Tapping a card opens the product popup; nothing is bought here.
+// The products come from the shop's web server (api_service, the same data as the shop dashboard),
+// in the server's order; the cards are built again whenever new data comes in. The data is loaded
+// once WiFi and the login work, after every change on the dashboard, and again when the page opens
+// (at most once a minute). The photos come from the server too (product_images), as they download.
 namespace
 {
-constexpr size_t ItemCount = 12;
-constexpr int32_t Price = 20;
+const lv_color_t CardColor = lv_color_hex(0xFEFDF8);
+const lv_color_t CardPressed = lv_color_hex(0xECE8DC);
+const lv_color_t CardBorder = lv_color_hex(0xDCDCD4);
+const lv_color_t PhotoBack = lv_color_hex(0xF0EADC);
+const lv_color_t PillColor = lv_color_hex(0xF4C95D);
+const lv_color_t Text = lv_color_hex(0x18352A);
+const lv_color_t Muted = lv_color_hex(0x5E6F66);
+const lv_color_t Light = lv_color_hex(0xFFFDF7);
+const lv_color_t SoldOut = lv_color_hex(0xB0202A);
+const lv_color_t FewLeft = lv_color_hex(0xC77B12);
+const lv_color_t ToOrder = lv_color_hex(0x2F6B45);
 
-// Items in the same group are worn in the same place, so wearing one takes off the others.
-enum Group : uint8_t { Head, Neck, Back, Top, Scarf, Feet };
+// Five cards to a row across the grid (928 wide).
+constexpr int32_t CardWidth = 176;
+constexpr int32_t CardHeight = 196;
+constexpr int32_t CardStepX = 186;
+constexpr int32_t CardStepY = 206;
+constexpr int32_t Columns = 5;
+constexpr int32_t PhotoWidth = ProductCardPhotoWidth;
+constexpr int32_t PhotoHeight = ProductCardPhotoHeight;
 
-struct Item {
-    lv_obj_t *const *card;
-    lv_obj_t *const *badge;
-    lv_obj_t *const *badge_label;
-    Group group;
+// The product popup (overlay-product.jpg, 564 x 564 at 230, 18): the photo's frame spans x 294 to
+// 730, "Availability" and "Price" are baked in at y 428, with their values under them.
+constexpr int32_t PopupLeft = 294;
+constexpr int32_t PopupWidth = 436;
+
+struct Card {
+    int32_t product;  // the server's id
+    lv_obj_t *photo;
+    lv_obj_t *no_photo;
 };
+Card cards[ApiMaxProducts];
+size_t card_count = 0;
 
-#define SHOP_ITEM(n, group) \
-    {&objects.shop_item_##n##__card, &objects.shop_item_##n##__owned_badge, &objects.shop_item_##n##__owned_label, group}
+lv_obj_t *popup_no_photo;
+lv_obj_t *popup_name;
+lv_obj_t *popup_category;
+lv_obj_t *popup_availability;
+lv_obj_t *popup_price;
+int32_t selected = 0;  // the server's id of the product in the popup
 
-// In the order of the shop grid, row by row: hat, cap, beanie, necklace, backpack,
-// three shirts, scarf and three pairs of shoes.
-const Item shop_items[ItemCount] = {
-    SHOP_ITEM(1, Head), SHOP_ITEM(2, Head),  SHOP_ITEM(3, Head),  SHOP_ITEM(4, Neck),
-    SHOP_ITEM(5, Back), SHOP_ITEM(6, Top),   SHOP_ITEM(7, Top),   SHOP_ITEM(8, Top),
-    SHOP_ITEM(9, Scarf), SHOP_ITEM(10, Feet), SHOP_ITEM(11, Feet), SHOP_ITEM(12, Feet),
-};
+constexpr uint32_t ReloadAfterMs = 60000;  // the most a page opening reloads
+uint32_t loaded_ms = 0;
+uint32_t shown_photos = UINT32_MAX;
+uint32_t shown_data = UINT32_MAX;
+uint32_t shown_status = UINT32_MAX;
+lv_obj_t *message;  // in the grid while there are no cards
 
-// The profile's Outfit preview has one slot per group, in Group order.
-constexpr size_t OutfitSlots = Feet + 1;
-lv_obj_t *const *outfit_images[OutfitSlots] = {
-    &objects.outfit_item_1, &objects.outfit_item_2, &objects.outfit_item_3,
-    &objects.outfit_item_4, &objects.outfit_item_5, &objects.outfit_item_6,
-};
-
-// The dress-up figure on Profile and Shop: layers drawn bottom to top, all on one 200x300 canvas.
-enum FigureLayer : uint8_t { BagBack, HairBack, Base, Shoes, TopLayer, NeckLayer, ScarfLayer, BagFront, HairFront, Hat, LayerCount };
-constexpr uint8_t SeatedAvatar = 5;  // uses a wheelchair, so its shoes sit higher
-lv_obj_t *figure_layers[2][LayerCount];
-
-size_t selected = 0;
-uint32_t shown_files = UINT32_MAX;
-
-uint16_t item_bit(size_t item)
+// The product's photo from the server; until it has loaded (or without one) the image stays
+// hidden. Returns whether it is shown.
+bool show_photo(lv_obj_t *image, const ApiProduct &item, bool card)
 {
-    return static_cast<uint16_t>(1u << item);
-}
-
-int32_t coins()
-{
-    return eez::flow::getGlobalVariable(FLOW_GLOBAL_VARIABLE_CURRENT_COINS).getInt32();
-}
-
-// Shows the copy in PSRAM; until it has loaded (or without a card) the image stays hidden.
-void set_sd_image(lv_obj_t *image, const char *path)
-{
-    const void *loaded = screen_backgrounds_image(path);
-    if (loaded) {
-        lv_image_set_src(image, loaded);
+    const lv_image_dsc_t *picture = product_image(item.id, card);
+    if (picture) {
+        lv_image_set_src(image, picture);
         lv_obj_remove_flag(image, LV_OBJ_FLAG_HIDDEN);
     } else {
         lv_obj_add_flag(image, LV_OBJ_FLAG_HIDDEN);
     }
+    return picture != nullptr;
 }
 
-void refresh_cards()
+lv_obj_t *create_box(lv_obj_t *parent, lv_color_t color, int32_t radius)
 {
-    const uint16_t owned = users_owned_items();
-    const uint16_t worn = users_worn_items();
-    for (size_t i = 0; i < ItemCount; ++i) {
-        lv_obj_t *badge = *shop_items[i].badge;
-        if (owned & item_bit(i)) {
-            lv_label_set_text(*shop_items[i].badge_label, worn & item_bit(i) ? "Wearing" : "Owned");
-            lv_obj_remove_flag(badge, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_t *box = lv_obj_create(parent);
+    lv_obj_remove_flag(box, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE));
+    lv_obj_set_style_bg_color(box, color, LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(box, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_radius(box, radius, LV_PART_MAIN);
+    lv_obj_set_style_border_width(box, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(box, 0, LV_PART_MAIN);
+    return box;
+}
+
+lv_obj_t *create_label(lv_obj_t *parent, lv_color_t color, const lv_font_t *font)
+{
+    lv_obj_t *label = lv_label_create(parent);
+    lv_label_set_text(label, "");
+    lv_obj_set_style_text_color(label, color, LV_PART_MAIN);
+    lv_obj_set_style_text_font(label, font, LV_PART_MAIN);
+    return label;
+}
+
+// Where a missing photo goes: a plain frame with a picture symbol.
+lv_obj_t *create_no_photo(lv_obj_t *parent, int32_t width, int32_t height)
+{
+    lv_obj_t *frame = create_box(parent, PhotoBack, 8);
+    lv_obj_set_size(frame, width, height);
+    lv_obj_t *symbol = create_label(frame, Muted, &lv_font_montserrat_28);
+    lv_label_set_text(symbol, LV_SYMBOL_IMAGE);
+    lv_obj_center(symbol);
+    return frame;
+}
+
+// What a learner is told about having the product.
+void availability(const ApiProduct &item, char *text, size_t size, lv_color_t *color)
+{
+    if (item.made_to_order) {
+        snprintf(text, size, "Made to order");
+        *color = ToOrder;
+    } else if (item.stock <= 0) {
+        snprintf(text, size, "Sold out");
+        *color = SoldOut;
+    } else if (item.stock <= item.reorder_level) {
+        snprintf(text, size, "Only %ld left", static_cast<long>(item.stock));
+        *color = FewLeft;
+    } else {
+        snprintf(text, size, "%ld in stock", static_cast<long>(item.stock));
+        *color = ToOrder;
+    }
+}
+
+void refresh_photos()
+{
+    for (size_t i = 0; i < card_count; ++i) {
+        const ApiProduct *item = api_find_product(cards[i].product);
+        if (item && show_photo(cards[i].photo, *item, true)) {
+            lv_obj_add_flag(cards[i].no_photo, LV_OBJ_FLAG_HIDDEN);
         } else {
-            lv_obj_add_flag(badge, LV_OBJ_FLAG_HIDDEN);
-        }
-    }
-}
-
-void refresh_outfit()
-{
-    for (lv_obj_t *const *image : outfit_images) {
-        set_sd_image(*image, "S:/assets/shop/outfit-empty.jpg");
-    }
-    const uint16_t worn = users_worn_items();
-    for (size_t i = 0; i < ItemCount; ++i) {
-        if (worn & item_bit(i)) {
-            char path[44];
-            snprintf(path, sizeof(path), "S:/assets/shop/item-%u-outfit.jpg", static_cast<unsigned>(i + 1));
-            set_sd_image(*outfit_images[shop_items[i].group], path);
-        }
-    }
-}
-
-// The worn item of a group, or -1.
-int worn_in(Group group)
-{
-    const uint16_t worn = users_worn_items();
-    for (size_t i = 0; i < ItemCount; ++i) {
-        if (shop_items[i].group == group && (worn & item_bit(i))) {
-            return static_cast<int>(i);
-        }
-    }
-    return -1;
-}
-
-void refresh_figures()
-{
-    const unsigned avatar = users_current_avatar();
-    const bool seated = avatar == SeatedAvatar;
-    const char *const under_hat = worn_in(Head) >= 0 ? "-hat" : "";
-    char paths[LayerCount][44] = {};
-    if (avatar) {
-        const auto item = [&paths](FigureLayer layer, int index, const char *suffix) {
-            if (index >= 0) {
-                snprintf(paths[layer], sizeof(paths[layer]), "S:/assets/figure/item-%d%s.lay", index + 1, suffix);
-            }
-        };
-        const int bag = worn_in(Back);
-        item(BagBack, bag, "-back");
-        item(BagFront, bag, "");
-        snprintf(paths[HairBack], sizeof(paths[HairBack]), "S:/assets/figure/hair-back-%u%s.lay", avatar, under_hat);
-        snprintf(paths[Base], sizeof(paths[Base]), "S:/assets/figure/base-%u.lay", avatar);
-        const int shoes = worn_in(Feet);
-        if (shoes >= 0) {
-            item(Shoes, shoes, seated ? "-seated" : "");
-        } else {
-            snprintf(paths[Shoes], sizeof(paths[Shoes]), "S:/assets/figure/shoes-default%s.lay", seated ? "-seated" : "");
-        }
-        item(TopLayer, worn_in(Top), "");
-        item(NeckLayer, worn_in(Neck), "");
-        item(ScarfLayer, worn_in(Scarf), "");
-        snprintf(paths[HairFront], sizeof(paths[HairFront]), "S:/assets/figure/hair-front-%u%s.lay", avatar, under_hat);
-        item(Hat, worn_in(Head), "");
-    }
-    for (lv_obj_t *(&layers)[LayerCount] : figure_layers) {
-        for (size_t layer = 0; layer < LayerCount; ++layer) {
-            int16_t x = 0;
-            int16_t y = 0;
-            const void *image = paths[layer][0] ? screen_backgrounds_layer(paths[layer], &x, &y) : nullptr;
-            if (image) {
-                lv_image_set_src(layers[layer], image);
-                lv_obj_set_pos(layers[layer], x, y);
-                lv_obj_remove_flag(layers[layer], LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_add_flag(layers[layer], LV_OBJ_FLAG_HIDDEN);
-            }
+            lv_obj_remove_flag(cards[i].no_photo, LV_OBJ_FLAG_HIDDEN);
         }
     }
 }
 
 void refresh_popup()
 {
-    char path[40];
-    snprintf(path, sizeof(path), "S:/assets/shop/item-%u.jpg", static_cast<unsigned>(selected + 1));
-    set_sd_image(objects.overlay_item, path);
-
-    char detail[48];
-    lv_obj_t *action = objects.overlay_action;
-    lv_obj_remove_state(action, LV_STATE_DISABLED);
-    if (!(users_owned_items() & item_bit(selected))) {
-        set_sd_image(objects.overlay_action_icon, "S:/assets/shop/icon-buy.jpg");
-        lv_label_set_text(objects.overlay_action_title, "Buy");
-        if (coins() >= Price) {
-            snprintf(detail, sizeof(detail), "%d coins", static_cast<int>(Price));
-        } else {
-            snprintf(detail, sizeof(detail), "You need %d more coins", static_cast<int>(Price - coins()));
-            lv_obj_add_state(action, LV_STATE_DISABLED);
-        }
+    const ApiProduct *found = selected ? api_find_product(selected) : nullptr;
+    if (!found) {
+        return;
+    }
+    const ApiProduct &item = *found;
+    if (show_photo(objects.overlay_item, item, false)) {
+        lv_obj_add_flag(popup_no_photo, LV_OBJ_FLAG_HIDDEN);
     } else {
-        set_sd_image(objects.overlay_action_icon, "S:/assets/shop/icon-wear.jpg");
-        if (users_worn_items() & item_bit(selected)) {
-            lv_label_set_text(objects.overlay_action_title, "Take off");
-            snprintf(detail, sizeof(detail), "You are wearing this item");
-        } else {
-            lv_label_set_text(objects.overlay_action_title, "Wear");
-            snprintf(detail, sizeof(detail), "Put it on your avatar");
+        lv_obj_remove_flag(popup_no_photo, LV_OBJ_FLAG_HIDDEN);
+    }
+    lv_label_set_text(popup_name, item.name);
+    lv_label_set_text(popup_category, item.category);
+    // Right under the name, which takes one or two lines.
+    lv_obj_update_layout(popup_name);
+    lv_obj_align_to(popup_category, popup_name, LV_ALIGN_OUT_BOTTOM_MID, 0, 4);
+    char text[32];
+    lv_color_t color;
+    availability(item, text, sizeof(text), &color);
+    lv_label_set_text(popup_availability, text);
+    lv_obj_set_style_text_color(popup_availability, color, LV_PART_MAIN);
+    craft_format_money(item.price, text, sizeof(text));
+    lv_label_set_text(popup_price, text);
+}
+
+void on_card_clicked(lv_event_t *event)
+{
+    selected = static_cast<int32_t>(reinterpret_cast<intptr_t>(lv_event_get_user_data(event)));
+    refresh_popup();
+    eez::flow::setGlobalVariable(FLOW_GLOBAL_VARIABLE_SHOW_OVERLAY, eez::BooleanValue(true));
+}
+
+// One card: the photo at the top with a badge over its corner when the product is sold out,
+// nearly gone or made to order, the name under it and the price at the bottom.
+void create_card(size_t slot, const ApiProduct &item)
+{
+    lv_obj_t *card = lv_obj_create(objects.shop_grid);
+    lv_obj_set_pos(card, 4 + static_cast<int32_t>(slot % Columns) * CardStepX,
+                   4 + static_cast<int32_t>(slot / Columns) * CardStepY);
+    lv_obj_set_size(card, CardWidth, CardHeight);
+    lv_obj_remove_flag(card, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(card, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_bg_color(card, CardColor, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(card, CardPressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    lv_obj_set_style_bg_opa(card, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_border_color(card, CardBorder, LV_PART_MAIN);
+    lv_obj_set_style_border_width(card, 1, LV_PART_MAIN);
+    lv_obj_set_style_radius(card, 16, LV_PART_MAIN);
+    lv_obj_set_style_shadow_width(card, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(card, 0, LV_PART_MAIN);
+    lv_obj_add_event_cb(card, on_card_clicked, LV_EVENT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(item.id)));
+
+    const int32_t photo_x = (CardWidth - PhotoWidth) / 2;
+    lv_obj_t *no_photo = create_no_photo(card, PhotoWidth, PhotoHeight);
+    lv_obj_set_pos(no_photo, photo_x, 10);
+    lv_obj_t *photo = lv_image_create(card);
+    lv_obj_set_pos(photo, photo_x, 10);
+    lv_obj_add_flag(photo, LV_OBJ_FLAG_HIDDEN);
+
+    lv_obj_t *name = create_label(card, Text, &lv_font_montserrat_16);
+    lv_label_set_text(name, item.name);
+    lv_obj_set_size(name, CardWidth - 16, 40);
+    lv_label_set_long_mode(name, LV_LABEL_LONG_DOT);
+    lv_obj_set_style_text_align(name, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+    lv_obj_set_pos(name, 8, 112);
+
+    lv_obj_t *pill = create_box(card, PillColor, 12);
+    lv_obj_set_size(pill, LV_SIZE_CONTENT, 30);
+    lv_obj_set_style_pad_hor(pill, 12, LV_PART_MAIN);
+    lv_obj_align(pill, LV_ALIGN_BOTTOM_MID, 0, -10);
+    lv_obj_t *price = create_label(pill, Text, &lv_font_montserrat_20);
+    char text[32];
+    craft_format_money(item.price, text, sizeof(text));
+    lv_label_set_text(price, text);
+    lv_obj_center(price);
+
+    lv_color_t color;
+    availability(item, text, sizeof(text), &color);
+    const char *badge_text = item.made_to_order ? "To order" : (item.stock <= 0 ? "Sold out" : nullptr);
+    if (!badge_text && item.stock <= item.reorder_level) {
+        badge_text = "Few left";
+    }
+    if (badge_text) {
+        lv_obj_t *badge = create_box(card, color, 10);
+        lv_obj_set_size(badge, LV_SIZE_CONTENT, 26);
+        lv_obj_set_style_pad_hor(badge, 8, LV_PART_MAIN);
+        lv_obj_align(badge, LV_ALIGN_TOP_RIGHT, -6, 6);
+        lv_obj_t *badge_label = create_label(badge, Light, &lv_font_montserrat_16);
+        lv_label_set_text(badge_label, badge_text);
+        lv_obj_center(badge_label);
+    }
+
+    cards[slot] = {item.id, photo, no_photo};
+}
+
+// Why there are no cards, in the middle of the grid.
+void show_message()
+{
+    if (card_count) {
+        return;
+    }
+    char text[200];
+    if (api_data()) {
+        snprintf(text, sizeof(text), "There are no products in the shop yet.");
+    } else if (api_connected()) {
+        snprintf(text, sizeof(text), "Loading the shop from the server...");
+    } else {
+        char status[160];
+        api_status(status, sizeof(status));
+        snprintf(text, sizeof(text), "The shop is not available: no connection to the server.\n%s", status);
+    }
+    if (!message) {
+        message = create_label(objects.shop_grid, Muted, &lv_font_montserrat_20);
+        lv_obj_set_width(message, 760);
+        lv_label_set_long_mode(message, LV_LABEL_LONG_WRAP);
+        lv_obj_set_style_text_align(message, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+        lv_obj_align(message, LV_ALIGN_TOP_MID, 0, 120);
+    }
+    lv_label_set_text(message, text);
+}
+
+void build_cards()
+{
+    lv_obj_clean(objects.shop_grid);
+    message = nullptr;
+    card_count = 0;
+    const ApiData *data = api_data();
+    for (size_t i = 0; data && i < data->product_count; ++i) {
+        if (data->products[i].active) {
+            create_card(card_count++, data->products[i]);
         }
     }
-    lv_label_set_text(objects.overlay_action_detail, detail);
+    refresh_photos();
+    show_message();
 }
 
 void close_popup()
@@ -196,84 +285,79 @@ void close_popup()
     eez::flow::setGlobalVariable(FLOW_GLOBAL_VARIABLE_SHOW_OVERLAY, eez::BooleanValue(false));
 }
 
-// The card's flow opens the popup; this picks what it shows.
-void on_card_clicked(lv_event_t *event)
-{
-    selected = reinterpret_cast<uintptr_t>(lv_event_get_user_data(event));
-    eez::flow::setGlobalVariable(FLOW_GLOBAL_VARIABLE_ITEM_COST, eez::Value(static_cast<int>(Price)));
-    refresh_popup();
-}
-
-void on_action(lv_event_t *)
-{
-    uint16_t owned = users_owned_items();
-    uint16_t worn = users_worn_items();
-    if (!(owned & item_bit(selected))) {
-        if (coins() < Price) {
-            return;
-        }
-        // users_service saves the new balance on its next tick.
-        eez::flow::setGlobalVariable(FLOW_GLOBAL_VARIABLE_CURRENT_COINS, eez::Value(static_cast<int>(coins() - Price)));
-        owned |= item_bit(selected);
-    } else if (worn & item_bit(selected)) {
-        worn &= ~item_bit(selected);
-    } else {
-        for (size_t i = 0; i < ItemCount; ++i) {
-            if (shop_items[i].group == shop_items[selected].group) {
-                worn &= ~item_bit(i);
-            }
-        }
-        worn |= item_bit(selected);
-    }
-    users_set_items(owned, worn);
-    refresh_cards();
-    refresh_figures();
-    close_popup();
-}
-
 void on_shop_load(lv_event_t *)
 {
-    refresh_cards();
-    refresh_figures();
+    close_popup();
+    // Fresh stock and prices, unless they were loaded a moment ago or a change is on its way.
+    if (api_connected() && !api_busy() && (!loaded_ms || lv_tick_elaps(loaded_ms) >= ReloadAfterMs)) {
+        loaded_ms = lv_tick_get();
+        api_reload();
+    }
 }
 
-void on_profile_load(lv_event_t *)
-{
-    refresh_outfit();
-    refresh_figures();
-}
 }
 
 void shop_init()
 {
-    for (size_t i = 0; i < ItemCount; ++i) {
-        lv_obj_add_event_cb(*shop_items[i].card, on_card_clicked, LV_EVENT_CLICKED, reinterpret_cast<void *>(i));
-        // The badge covers the card's price; taps on it still open the card.
-        lv_obj_remove_flag(*shop_items[i].badge, LV_OBJ_FLAG_CLICKABLE);
-    }
-    lv_obj_add_event_cb(objects.overlay_action, on_action, LV_EVENT_CLICKED, nullptr);
-    lv_obj_set_style_opa(objects.overlay_action, LV_OPA_50, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_t *grid = objects.shop_grid;
+    lv_obj_set_scroll_dir(grid, LV_DIR_VER);
+    lv_obj_set_scrollbar_mode(grid, LV_SCROLLBAR_MODE_AUTO);
+    lv_obj_set_style_pad_bottom(grid, 8, LV_PART_MAIN);
+
+    // The popup's text, in the places overlay-product.jpg leaves for it. The photo (ProductPopupPhoto size)
+    // is overlay_item, from the EEZ page.
+    lv_obj_t *popup = objects.shop_overlay;
+    popup_no_photo = create_no_photo(popup, ProductPopupPhotoWidth, ProductPopupPhotoHeight);
+    lv_obj_set_pos(popup_no_photo, lv_obj_get_x(objects.overlay_item), lv_obj_get_y(objects.overlay_item));
+    lv_obj_move_to_index(popup_no_photo, lv_obj_get_index(objects.overlay_item));
+
+    popup_name = create_label(popup, Text, &lv_font_montserrat_24);
+    lv_obj_set_width(popup_name, PopupWidth);
+    lv_label_set_long_mode(popup_name, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_align(popup_name, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+    lv_obj_set_pos(popup_name, PopupLeft, 334);
+
+    popup_category = create_label(popup, Muted, &lv_font_montserrat_16);
+    lv_obj_set_width(popup_category, PopupWidth);
+    lv_obj_set_style_text_align(popup_category, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+
+    popup_availability = create_label(popup, Text, &lv_font_montserrat_24);
+    lv_obj_set_pos(popup_availability, PopupLeft, 452);
+
+    popup_price = create_label(popup, Text, &lv_font_montserrat_28);
+    lv_obj_set_width(popup_price, 220);
+    lv_obj_set_style_text_align(popup_price, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN);
+    lv_obj_set_pos(popup_price, PopupLeft + PopupWidth - 220, 450);
+
     lv_obj_add_event_cb(objects.shop_page, on_shop_load, LV_EVENT_SCREEN_LOAD_START, nullptr);
-    lv_obj_add_event_cb(objects.profile_page, on_profile_load, LV_EVENT_SCREEN_LOAD_START, nullptr);
-    lv_obj_t *const figures[] = {objects.profile_figure, objects.shop_figure};
-    for (size_t f = 0; f < 2; ++f) {
-        lv_obj_remove_flag(figures[f], LV_OBJ_FLAG_SCROLLABLE);
-        for (lv_obj_t *&layer : figure_layers[f]) {
-            layer = lv_image_create(figures[f]);
-            lv_obj_add_flag(layer, LV_OBJ_FLAG_HIDDEN);
-        }
-    }
-    refresh_cards();
-    refresh_outfit();
-    refresh_figures();
 }
 
 void shop_tick()
 {
-    // Pictures arrive from the SD card after start-up; show them as they do.
-    if (screen_backgrounds_version() != shown_files) {
-        shown_files = screen_backgrounds_version();
-        refresh_outfit();
-        refresh_figures();
+    // The cards are built again for every new load from the server: at start-up, after a change
+    // on the shop dashboard and when the page opens. The popup stays open, with the new values.
+    api_take_data();
+    if (api_data_version() != shown_data) {
+        shown_data = api_data_version();
+        if (api_data()) {
+            loaded_ms = lv_tick_get();
+        }
+        build_cards();
+        if (selected && !api_find_product(selected)) {
+            close_popup();
+        } else {
+            refresh_popup();
+        }
+    }
+    // Until the first load the grid says why it is empty.
+    if (!card_count && api_status_version() != shown_status) {
+        shown_status = api_status_version();
+        show_message();
+    }
+    // Photos download from the server one by one after each load; show them as they arrive.
+    if (product_images_version() != shown_photos) {
+        shown_photos = product_images_version();
+        refresh_photos();
+        refresh_popup();
     }
 }
