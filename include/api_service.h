@@ -87,6 +87,21 @@ bool api_test();
 void api_status(char *output, size_t output_size);
 /** Whether the latest test logged in. */
 bool api_connected();
+
+// --- Start-up: the craft shop's first load, for the loading screen ---
+
+enum class ApiStartup : uint8_t {
+    WaitingForWifi,  // a server is set, WiFi is not up yet
+    Loading,         // logging in and loading the products
+    Photos,          // products loaded, their photos downloading
+    Done,            // all loaded, or there is no connection: nothing to wait for
+};
+/** Where the first load is. It ends Done without waiting when no server is set, no WiFi network
+ * is saved, WiFi is not up within ApiStartupWifiWaitMs of start-up or the server fails. */
+ApiStartup api_startup();
+/** The first load's progress: the products count as one step, then each photo as one. */
+void api_startup_progress(size_t *done, size_t *total);
+constexpr uint32_t ApiStartupWifiWaitMs = 20000;
 /** Changes every time the status does, so screens know when to show it again. */
 uint32_t api_status_version();
 

@@ -229,6 +229,17 @@ bool product_images_waiting()
     return product_images_next(&id, path, sizeof(path));
 }
 
+void product_images_progress(size_t *settled, size_t *total)
+{
+    Locked locked;
+    size_t done = 0;
+    for (size_t i = 0; i < entry_count; ++i) {
+        done += entries[i].waiting ? 0 : 1;
+    }
+    *settled = done;
+    *total = entry_count;
+}
+
 bool product_images_next(int32_t *product_id, char *path, size_t path_size)
 {
     Locked locked;
