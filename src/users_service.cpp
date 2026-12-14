@@ -100,6 +100,7 @@ lv_obj_t *const *avatar_choices[AvatarCount] = {
 lv_obj_t *const *nav_avatars[] = {
     &objects.nav_bar_chapters__avatar_image, &objects.nav_bar_chapters__avatar_image_no_coins,
     &objects.nav_bar_roadmap__avatar_image, &objects.nav_bar_roadmap__avatar_image_no_coins,
+    &objects.nav_bar_level__avatar_image, &objects.nav_bar_level__avatar_image_no_coins,
     &objects.nav_bar_profile__avatar_image, &objects.nav_bar_profile__avatar_image_no_coins,
     &objects.nav_bar_shop__avatar_image, &objects.nav_bar_shop__avatar_image_no_coins,
     &objects.nav_bar_avatar_shop__avatar_image, &objects.nav_bar_avatar_shop__avatar_image_no_coins,
