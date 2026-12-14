@@ -245,11 +245,13 @@ void load_backgrounds()
 {
     const uint32_t started = millis();
     size_t loaded_count = 0;
-    for (size_t i = 0; i < background_count; ++i) {
+    const size_t total = background_count;
+    for (size_t i = 0; i < total; ++i) {
         SdBackground background{};
         background.index = i;
-        if (!load_image(String(background_paths[i]), &background.image)) {
-            Serial.printf("[SD] Could not load background %s\n", background_paths[i]);
+        const char *path = background_paths[i];
+        if (!load_image(String(path), &background.image)) {
+            Serial.printf("[SD] Could not load background %s\n", path);
         } else if (xQueueSend(background_queue, &background, portMAX_DELAY) != pdTRUE) {
             free(background.image.pixels);
         } else {
@@ -259,7 +261,7 @@ void load_backgrounds()
     }
     Serial.printf("[SD] Loaded %u of %u backgrounds into PSRAM in %u ms / PSRAM free %u bytes\n",
                   static_cast<unsigned>(loaded_count),
-                  static_cast<unsigned>(background_count),
+                  static_cast<unsigned>(total),
                   static_cast<unsigned>(millis() - started),
                   static_cast<unsigned>(ESP.getFreePsram()));
 }

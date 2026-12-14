@@ -13,7 +13,11 @@
 #include "audio_service.h"
 #include "time_service.h"
 #include "wifi_service.h"
+#include "wifi_screen.h"
 #include "rfid.h"
+#include "users_service.h"
+#include "memory_stats.h"
+#include "shop_dashboard.h"
 
 #include <cstring>
 #include <cstdlib>
@@ -26,33 +30,12 @@ const lv_color_t Text = lv_color_hex(0xF7F1EC);
 const lv_color_t Muted = lv_color_hex(0x8C9CA5);
 const lv_color_t Accent = lv_color_hex(0x42F7AD);
 const lv_color_t Warning = lv_color_hex(0xFF6B6B);
-const char *keyboards[] = {
-    "1234567890qwertyuiopasdfghjkl;zxcvbnm,./@_-+=!?()[]{}",
-    "1234567890QWERTYUIOPASDFGHJKL:ZXCVBNM<>?@_-=+!#$%^&*",
-    "0123456789!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~abcdefghij"};
 
 enum class Screen { Dashboard, Wifi };
-enum class WifiAction {
-    SelectSsid = 1,
-    SelectPassword,
-    Delete,
-    Space,
-    ChangeKeyboard,
-    Connect,
-    Close,
-    Open,
-    FirstKey = 100
-};
 
 Screen current_screen = Screen::Dashboard;
 lv_obj_t *landing_screen;
-lv_obj_t *wifi_screen;
-lv_obj_t *ssid_label;
-lv_obj_t *password_label;
-lv_obj_t *wifi_feedback;
 lv_obj_t *dashboard_status;
-lv_obj_t *ssid_field;
-lv_obj_t *password_field;
 lv_obj_t *lora_status_label;
 lv_obj_t *temperature_label;
 lv_obj_t *temperature_status_label;
@@ -69,17 +52,13 @@ RfidLabels rfid_labels[RFID_READER_COUNT];
 lv_obj_t *battery_percent_label;
 lv_obj_t *clock_label;
 lv_obj_t *clock_source_label;
-lv_obj_t *key_labels[50];
-char ssid[33] = {};
-char password[65] = {};
+lv_obj_t *memory_labels[4]; // PSRAM, internal RAM, app flash, files in flash
 char wifi_status[160] = "Starting WiFi...";
 char sd_status[128] = "Starting SD card...";
 char lora_status[160] = "Starting LoRaWAN...";
 char gps_status[128] = "Waiting for GPS data...";
 char audio_status[128] = "Initializing audio...";
 char downlink_status[256] = "No downlink received";
-bool password_selected = false;
-uint8_t keyboard_page = 0;
 
 void update_energy_labels(lv_obj_t *const (&labels)[3], const InaReading &reading)
 {
@@ -105,43 +84,14 @@ void update_energy_labels(lv_obj_t *const (&labels)[3], const InaReading &readin
     lv_label_set_text(labels[2], text);
 }
 
-const char *wifi_input_error()
-{
-    const size_t password_length = strlen(password);
-    if (!ssid[0]) {
-        return "Enter an SSID";
-    }
-    if (password_length == 0 || (password_length >= 8 && password_length <= 63) ||
-        (password_length == 64 && strspn(password, "0123456789abcdefABCDEF") == 64)) {
-        return nullptr;
-    }
-    return "Password: 8-63 characters or 64 hex digits; empty for open WiFi";
-}
 
 void update_wifi_fields()
 {
-    if (ssid_label) {
-        lv_label_set_text(ssid_label, ssid);
-    }
-    if (password_label) {
-        char mask[sizeof(password)] = {};
-        memset(mask, '*', strlen(password));
-        lv_label_set_text(password_label, mask);
-    }
-    if (wifi_feedback) {
-        const char *error = wifi_input_error();
-        lv_label_set_text(wifi_feedback, error ? error : wifi_status);
-    }
+    wifi_screen_status(wifi_status);
     if (dashboard_status) {
         char status[sizeof(wifi_status) + sizeof(sd_status) + 4];
         snprintf(status, sizeof(status), "%s | %s", wifi_status, sd_status);
         lv_label_set_text(dashboard_status, status);
-    }
-    for (size_t i = 0; i < 50; ++i) {
-        if (key_labels[i]) {
-            char key[] = {keyboards[keyboard_page][i], '\0'};
-            lv_label_set_text(key_labels[i], key);
-        }
     }
 }
 
@@ -210,158 +160,21 @@ void open_existing_screens(lv_event_t *event)
     }
 }
 
-void update_field_selection()
-{
-    lv_obj_set_style_bg_color(ssid_field, password_selected ? Card : Accent, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(password_field, password_selected ? Accent : Card, LV_PART_MAIN);
-    lv_obj_set_style_text_color(ssid_label, password_selected ? Text : Background, LV_PART_MAIN);
-    lv_obj_set_style_text_color(password_label, password_selected ? Background : Text, LV_PART_MAIN);
-}
-
+// The WiFi screen (wifi_screen.cpp): the networks in range, as on a phone.
 void wifi_button_event(lv_event_t *event)
 {
     if (lv_event_get_code(event) == LV_EVENT_CLICKED) {
         current_screen = Screen::Wifi;
-        update_wifi_fields();
-        update_field_selection();
-        lv_screen_load(wifi_screen);
+        wifi_screen_open();
     }
-}
-
-void wifi_action_event(lv_event_t *event)
-{
-    if (lv_event_get_code(event) != LV_EVENT_CLICKED) {
-        return;
-    }
-
-    const intptr_t action = reinterpret_cast<intptr_t>(lv_event_get_user_data(event));
-    if (action == static_cast<intptr_t>(WifiAction::SelectSsid)) {
-        password_selected = false;
-    } else if (action == static_cast<intptr_t>(WifiAction::SelectPassword)) {
-        password_selected = true;
-    } else if (action == static_cast<intptr_t>(WifiAction::Delete)) {
-        char *field = password_selected ? password : ssid;
-        const size_t length = strlen(field);
-        if (length > 0) {
-            field[length - 1] = '\0';
-        }
-    } else if (action == static_cast<intptr_t>(WifiAction::Space)) {
-        char *field = password_selected ? password : ssid;
-        const size_t capacity = password_selected ? sizeof(password) : sizeof(ssid);
-        const size_t length = strlen(field);
-        if (length + 1 < capacity) {
-            field[length] = ' ';
-            field[length + 1] = '\0';
-        }
-    } else if (action == static_cast<intptr_t>(WifiAction::ChangeKeyboard)) {
-        keyboard_page = (keyboard_page + 1) % 3;
-    } else if (action == static_cast<intptr_t>(WifiAction::Connect)) {
-        if (!wifi_input_error()) {
-            if (wifi_submit_credentials(ssid, password)) {
-                memset(password, 0, sizeof(password));
-                current_screen = Screen::Dashboard;
-                lv_screen_load(landing_screen);
-            } else {
-                strlcpy(wifi_status, "Unable to queue WiFi connection request", sizeof(wifi_status));
-            }
-        }
-    } else if (action == static_cast<intptr_t>(WifiAction::Close)) {
-        memset(password, 0, sizeof(password));
-        current_screen = Screen::Dashboard;
-        lv_screen_load(landing_screen);
-    } else if (action >= static_cast<intptr_t>(WifiAction::FirstKey) &&
-               action < static_cast<intptr_t>(WifiAction::FirstKey) + 50) {
-        const size_t index = static_cast<size_t>(action - static_cast<intptr_t>(WifiAction::FirstKey));
-        char *field = password_selected ? password : ssid;
-        const size_t capacity = password_selected ? sizeof(password) : sizeof(ssid);
-        const size_t length = strlen(field);
-        if (length + 1 < capacity) {
-            field[length] = keyboards[keyboard_page][index];
-            field[length + 1] = '\0';
-        }
-    }
-
-    update_wifi_fields();
-    update_field_selection();
-}
-
-lv_obj_t *create_field(lv_obj_t *parent, int y, bool is_password)
-{
-    lv_obj_t *field = lv_obj_create(parent);
-    lv_obj_set_pos(field, 24, y);
-    lv_obj_set_size(field, 976, 40);
-    lv_obj_remove_flag(field, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_bg_color(field, is_password ? Card : Accent, LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(field, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_border_width(field, 0, LV_PART_MAIN);
-    lv_obj_set_style_radius(field, 8, LV_PART_MAIN);
-    lv_obj_set_style_pad_all(field, 8, LV_PART_MAIN);
-    lv_obj_add_flag(field, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(field, wifi_action_event, LV_EVENT_CLICKED,
-                        reinterpret_cast<void *>(static_cast<intptr_t>(
-                            is_password ? WifiAction::SelectPassword : WifiAction::SelectSsid)));
-
-    lv_obj_t *label = lv_label_create(field);
-    lv_obj_set_pos(label, 4, 2);
-    lv_obj_set_style_text_font(label, &lv_font_montserrat_20, LV_PART_MAIN);
-    lv_obj_set_style_text_color(label, is_password ? Text : Background, LV_PART_MAIN);
-    return field;
-}
-
-void create_wifi_screen()
-{
-    wifi_screen = lv_obj_create(nullptr);
-    lv_obj_set_size(wifi_screen, 1024, 600);
-    lv_obj_remove_flag(wifi_screen, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_bg_color(wifi_screen, Background, LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(wifi_screen, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_border_width(wifi_screen, 0, LV_PART_MAIN);
-    lv_obj_set_style_pad_all(wifi_screen, 0, LV_PART_MAIN);
-
-    add_label(wifi_screen, 32, 28, "CONNECT TO WIFI", Text, &lv_font_montserrat_24);
-    add_label(wifi_screen, 32, 76, "SSID", Muted, &lv_font_montserrat_20);
-    ssid_field = create_field(wifi_screen, 98, false);
-    ssid_label = lv_obj_get_child(ssid_field, 0);
-    add_label(wifi_screen, 32, 146, "PASSWORD (tap field to select)", Muted, &lv_font_montserrat_20);
-    password_field = create_field(wifi_screen, 168, true);
-    password_label = lv_obj_get_child(password_field, 0);
-
-    wifi_feedback = lv_label_create(wifi_screen);
-    lv_obj_set_pos(wifi_feedback, 32, 225);
-    lv_obj_set_width(wifi_feedback, 960);
-    lv_label_set_long_mode(wifi_feedback, LV_LABEL_LONG_WRAP);
-    lv_obj_set_style_text_color(wifi_feedback, Muted, LV_PART_MAIN);
-
-    for (size_t i = 0; i < 50; ++i) {
-        const int x = 32 + static_cast<int>(i % 10) * 96;
-        const int y = 274 + static_cast<int>(i / 10) * 44;
-        lv_obj_t *button = create_button(wifi_screen, x, y, 88, 38, "", false);
-        lv_obj_add_event_cb(button, wifi_action_event, LV_EVENT_CLICKED,
-                            reinterpret_cast<void *>(static_cast<intptr_t>(
-                                static_cast<int>(WifiAction::FirstKey) + i)));
-        key_labels[i] = lv_obj_get_child(button, 0);
-    }
-
-    const WifiAction actions[] = {WifiAction::Delete, WifiAction::Space,
-                                  WifiAction::ChangeKeyboard, WifiAction::Connect,
-                                  WifiAction::Close};
-    const char *labels[] = {"Delete", "Space", "abc/ABC/#!", "Connect", "Close"};
-    const int xs[] = {32, 194, 356, 680, 842};
-    const int widths[] = {150, 150, 150, 150, 150};
-    for (size_t i = 0; i < 5; ++i) {
-        lv_obj_t *button = create_button(wifi_screen, xs[i], 510, widths[i], 52,
-                                         labels[i], actions[i] == WifiAction::Connect);
-        lv_obj_add_event_cb(button, wifi_action_event, LV_EVENT_CLICKED,
-                            reinterpret_cast<void *>(static_cast<intptr_t>(actions[i])));
-    }
-    add_label(wifi_screen, 32, 576,
-              "WPA/WPA2 Personal or open WiFi / credentials saved after connection", Muted);
 }
 }
 
-#if !DEVELOPER_MODE
-// Without developer mode the dashboard is reached from choosing a learner: a button at the
-// bottom left asks for DASHBOARD_PIN, and the right PIN opens the dashboard.
+// The dashboards are reached from the app screens: a Dashboard button on the learner's profile
+// opens the device dashboard (sensors, WiFi, LoRa), and a Dashboard button on the shop page opens
+// the shop dashboard (item prices). Without developer mode both ask for DASHBOARD_PIN first and
+// are only there while the selected learner is an admin; in developer mode they are always there
+// and open straight away.
 namespace
 {
 const lv_color_t HomeGreen = lv_color_hex(0x2F6B45);
@@ -373,6 +186,10 @@ const char *const PinKeys[] = {"1", "2", "3", "\n",
                                "7", "8", "9", "\n",
                                LV_SYMBOL_BACKSPACE, "0", LV_SYMBOL_OK, ""};
 
+enum class PinTarget : uintptr_t { Device, Shop };
+
+lv_obj_t *dashboard_buttons[2];
+PinTarget pin_target = PinTarget::Device;
 lv_obj_t *pin_overlay;
 lv_obj_t *pin_field;
 lv_obj_t *pin_feedback;
@@ -384,12 +201,21 @@ void close_pin_dialog()
     lv_obj_add_flag(pin_overlay, LV_OBJ_FLAG_HIDDEN);
 }
 
+void open_dashboard(PinTarget target)
+{
+    if (target == PinTarget::Shop) {
+        shop_dashboard_open();
+    } else {
+        current_screen = Screen::Dashboard;
+        lv_screen_load(landing_screen);
+    }
+}
+
 void check_pin()
 {
     if (std::strcmp(lv_textarea_get_text(pin_field), DASHBOARD_PIN) == 0) {
         close_pin_dialog();
-        current_screen = Screen::Dashboard;
-        lv_screen_load(landing_screen);
+        open_dashboard(pin_target);
     } else {
         lv_textarea_set_text(pin_field, "");
         lv_label_set_text(pin_feedback, "Wrong PIN, try again");
@@ -413,11 +239,16 @@ void pin_key_event(lv_event_t *event)
     }
 }
 
-void open_pin_dialog(lv_event_t *)
+void open_pin_dialog(lv_event_t *event)
 {
     close_pin_dialog();
+    pin_target = static_cast<PinTarget>(reinterpret_cast<uintptr_t>(lv_event_get_user_data(event)));
+#if DEVELOPER_MODE
+    open_dashboard(pin_target); // no PIN in developer mode
+#else
     lv_obj_remove_flag(pin_overlay, LV_OBJ_FLAG_HIDDEN);
     lv_obj_move_foreground(pin_overlay);
+#endif
 }
 
 void cancel_pin_dialog(lv_event_t *)
@@ -432,27 +263,55 @@ void hide_pin_dialog_on_load(lv_event_t *)
 
 void create_dashboard_access()
 {
-    lv_obj_t *home = objects.home_page;
-    if (!home) {
+    if (!objects.profile_page || !objects.shop_page) {
         return;
     }
 
-    lv_obj_t *button = lv_button_create(home);
-    lv_obj_set_pos(button, 24, 526);
-    lv_obj_set_size(button, 170, 44);
-    lv_obj_set_style_radius(button, 12, LV_PART_MAIN);
-    lv_obj_set_style_shadow_width(button, 0, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(button, HomeGreen, LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(button, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_t *button_label = lv_label_create(button);
-    lv_label_set_text(button_label, LV_SYMBOL_SETTINGS "  Dashboard");
-    lv_obj_set_style_text_color(button_label, HomeCream, LV_PART_MAIN);
-    lv_obj_set_style_text_font(button_label, &lv_font_montserrat_20, LV_PART_MAIN);
-    lv_obj_center(button_label);
-    lv_obj_add_event_cb(button, open_pin_dialog, LV_EVENT_CLICKED, nullptr);
+    struct DashboardButton {
+        lv_obj_t *page;
+        int32_t x;
+        int32_t width;
+        PinTarget target;
+    };
+    const DashboardButton buttons[2] = {
+        // Profile: in the top row, left of the two shop buttons, as far from them as they are from
+        // each other.
+        {objects.profile_page, 324, 150, PinTarget::Device},
+        // Shop: right of the title, in line with the right edge of the product cards.
+        {objects.shop_page, 816, 160, PinTarget::Shop},
+    };
+    for (size_t i = 0; i < 2; ++i) {
+        lv_obj_t *button = lv_button_create(buttons[i].page);
+        lv_obj_set_pos(button, buttons[i].x, 100);
+        lv_obj_set_size(button, buttons[i].width, 40);
+        lv_obj_set_style_radius(button, 12, LV_PART_MAIN);
+        lv_obj_set_style_shadow_width(button, 0, LV_PART_MAIN);
+        lv_obj_set_style_bg_color(button, HomeGreen, LV_PART_MAIN);
+        lv_obj_set_style_bg_opa(button, LV_OPA_COVER, LV_PART_MAIN);
+        lv_obj_t *button_label = lv_label_create(button);
+        lv_label_set_text(button_label, LV_SYMBOL_SETTINGS "  Dashboard");
+        lv_obj_set_style_text_color(button_label, HomeCream, LV_PART_MAIN);
+        lv_obj_set_style_text_font(button_label, &lv_font_montserrat_20, LV_PART_MAIN);
+        lv_obj_center(button_label);
+        lv_obj_add_event_cb(button, open_pin_dialog, LV_EVENT_CLICKED,
+                            reinterpret_cast<void *>(static_cast<uintptr_t>(buttons[i].target)));
+        dashboard_buttons[i] = button;
+#if !DEVELOPER_MODE
+        if (!users_current_is_admin()) {
+            lv_obj_add_flag(button, LV_OBJ_FLAG_HIDDEN);
+        }
+#endif
+    }
+    // The learner's name stops before the profile's Dashboard button; a longer one ends in "...".
+    lv_obj_set_width(objects.profile_name, 324 - 16 - lv_obj_get_x(objects.profile_name));
+    lv_label_set_long_mode(objects.profile_name, LV_LABEL_LONG_DOT);
 
-    // Darkens the whole screen and catches every touch outside the PIN card.
-    pin_overlay = lv_obj_create(home);
+    // Under the shop's product popup, which covers the whole page while it is open.
+    lv_obj_move_to_index(dashboard_buttons[1], lv_obj_get_index(objects.shop_overlay));
+
+    // Darkens the whole screen and catches every touch outside the PIN card. On the top layer,
+    // so the same dialog serves the profile and the shop page.
+    pin_overlay = lv_obj_create(lv_layer_top());
     lv_obj_set_pos(pin_overlay, 0, 0);
     lv_obj_set_size(pin_overlay, 1024, 600);
     lv_obj_remove_flag(pin_overlay, LV_OBJ_FLAG_SCROLLABLE);
@@ -518,11 +377,12 @@ void create_dashboard_access()
     lv_obj_add_event_cb(cancel, cancel_pin_dialog, LV_EVENT_CLICKED, nullptr);
 
     lv_obj_add_flag(pin_overlay, LV_OBJ_FLAG_HIDDEN);
-    // Coming back to choosing a learner never shows a half-typed PIN.
-    lv_obj_add_event_cb(home, hide_pin_dialog_on_load, LV_EVENT_SCREEN_LOAD_START, nullptr);
+    // Coming back to either page never shows a half-typed PIN.
+    for (const DashboardButton &button : buttons) {
+        lv_obj_add_event_cb(button.page, hide_pin_dialog_on_load, LV_EVENT_SCREEN_LOAD_START, nullptr);
+    }
 }
 }
-#endif
 
 extern "C" void landing_screen_init()
 {
@@ -607,7 +467,8 @@ extern "C" void landing_screen_init()
     constexpr int TopCardHeight = 150;
     constexpr int RfidY = BottomY + TopCardHeight + 16;
 
-    lv_obj_t *temperature = create_card(landing_screen, 24, BottomY, 312, TopCardHeight);
+    // Three cards next to each other: temperature, GPS and memory.
+    lv_obj_t *temperature = create_card(landing_screen, 24, BottomY, 216, TopCardHeight);
     add_label(temperature, 0, 0, "TEMPERATURE", Accent, &lv_font_montserrat_20);
     temperature_label = lv_label_create(temperature);
     lv_obj_set_style_text_color(temperature_label, Text, LV_PART_MAIN);
@@ -619,14 +480,25 @@ extern "C" void landing_screen_init()
     lv_label_set_text(temperature_status_label, "Waiting for DS18B20...");
     lv_obj_align(temperature_status_label, LV_ALIGN_BOTTOM_LEFT, 0, 0);
 
-    lv_obj_t *gps = create_card(landing_screen, 352, BottomY, 312, TopCardHeight);
+    lv_obj_t *gps = create_card(landing_screen, 256, BottomY, 200, TopCardHeight);
     add_label(gps, 0, 0, "GPS POSITION", Accent, &lv_font_montserrat_20);
     gps_status_label = lv_label_create(gps);
     lv_obj_set_pos(gps_status_label, 0, 32);
-    lv_obj_set_size(gps_status_label, 280, TopCardHeight - 32 - 32);
+    lv_obj_set_size(gps_status_label, 200 - 32, TopCardHeight - 32 - 32);
     lv_label_set_long_mode(gps_status_label, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_color(gps_status_label, Muted, LV_PART_MAIN);
     lv_label_set_text(gps_status_label, gps_status);
+
+    lv_obj_t *memory = create_card(landing_screen, 472, BottomY, 192, TopCardHeight);
+    add_label(memory, 0, 0, "MEMORY", Accent, &lv_font_montserrat_20);
+    for (size_t i = 0; i < 4; ++i) {
+        memory_labels[i] = lv_label_create(memory);
+        lv_obj_set_pos(memory_labels[i], 0, 32 + static_cast<int>(i) * 21);
+        lv_obj_set_width(memory_labels[i], 192 - 32);
+        lv_label_set_long_mode(memory_labels[i], LV_LABEL_LONG_CLIP);
+        lv_obj_set_style_text_color(memory_labels[i], Muted, LV_PART_MAIN);
+        lv_label_set_text(memory_labels[i], "");
+    }
 
     // One panel per reader: is it there, how it is wired, and the tag on it.
     lv_obj_t *rfid = create_card(landing_screen, 24, RfidY, 640, 576 - RfidY);
@@ -678,40 +550,57 @@ extern "C" void landing_screen_init()
     lv_obj_t *status = create_card(landing_screen, 680, BottomY, 320, BottomHeight);
     add_label(status, 16, 16, "TTN / CLASS A", Accent, &lv_font_montserrat_20);
     lora_status_label = lv_label_create(status);
-    lv_obj_set_pos(lora_status_label, 16, 52);
-    lv_obj_set_size(lora_status_label, 256, 72);
+    lv_obj_set_pos(lora_status_label, 16, 48);
+    lv_obj_set_size(lora_status_label, 256, 52);
     lv_label_set_long_mode(lora_status_label, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_color(lora_status_label, Muted, LV_PART_MAIN);
     lv_label_set_text(lora_status_label, lora_status);
 
     downlink_status_label = lv_label_create(status);
-    lv_obj_set_pos(downlink_status_label, 16, 132);
-    lv_obj_set_size(downlink_status_label, 256, 72);
+    lv_obj_set_pos(downlink_status_label, 16, 104);
+    lv_obj_set_size(downlink_status_label, 256, 52);
     lv_label_set_long_mode(downlink_status_label, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_color(downlink_status_label, Muted, LV_PART_MAIN);
     lv_label_set_text(downlink_status_label, downlink_status);
 
-    const char *uplink_labels[] = {"Temp", "Energy", "GPS"};
+    // The send buttons, two by two under a small title, as wide together as "Mijn schermen".
+    // Darker than the card with a thin accent edge, so they stand out from it; green when pressed.
+    add_label(status, 16, 162, "SEND VIA LORA", Muted);
+    const char *uplink_labels[] = {LV_SYMBOL_UPLOAD "  Temp", LV_SYMBOL_UPLOAD "  Energy",
+                                   LV_SYMBOL_UPLOAD "  GPS", LV_SYMBOL_UPLOAD "  Memory"};
     const LoraUplink uplinks[] = {LoraUplink::Temperature, LoraUplink::Energy,
-                                  LoraUplink::Gps};
-    for (size_t i = 0; i < 3; ++i) {
+                                  LoraUplink::Gps, LoraUplink::Memory};
+    constexpr int SendWidth = (256 - 8) / 2;
+    constexpr int SendHeight = 36;
+    for (size_t i = 0; i < 4; ++i) {
         lv_obj_t *uplink_button = create_button(
-            status, 16 + static_cast<int>(i) * 88, 214, 80, 40,
+            status, 16 + static_cast<int>(i % 2) * (SendWidth + 8),
+            182 + static_cast<int>(i / 2) * (SendHeight + 8), SendWidth, SendHeight,
             uplink_labels[i], false);
+        lv_obj_set_style_bg_color(uplink_button, Background, LV_PART_MAIN);
+        lv_obj_set_style_border_width(uplink_button, 1, LV_PART_MAIN);
+        lv_obj_set_style_border_color(uplink_button, Accent, LV_PART_MAIN);
+        lv_obj_set_style_border_opa(uplink_button, LV_OPA_50, LV_PART_MAIN);
+        lv_obj_set_style_shadow_width(uplink_button, 0, LV_PART_MAIN);
+        lv_obj_set_style_bg_color(uplink_button, Accent, LV_PART_MAIN | LV_STATE_PRESSED);
+        lv_obj_t *uplink_label = lv_obj_get_child(uplink_button, 0);
+        lv_obj_set_style_text_font(uplink_label, &lv_font_montserrat_16, LV_PART_MAIN);
+        // A label does not get its button's pressed state: let it take the colour from the button.
+        lv_obj_remove_local_style_prop(uplink_label, LV_STYLE_TEXT_COLOR, LV_PART_MAIN);
+        lv_obj_set_style_text_color(uplink_button, Text, LV_PART_MAIN);
+        lv_obj_set_style_text_color(uplink_button, Background, LV_PART_MAIN | LV_STATE_PRESSED);
         lv_obj_add_event_cb(uplink_button, lora_uplink_button_event,
                             LV_EVENT_CLICKED,
                             reinterpret_cast<void *>(
                                 static_cast<intptr_t>(uplinks[i])));
     }
 
-    lv_obj_t *button = create_button(status, 16, 266, 256, 48, "Mijn schermen", true);
+    lv_obj_t *button = create_button(status, 16, 270, 256, 44, "Mijn schermen", true);
     lv_obj_add_event_cb(button, open_existing_screens, LV_EVENT_CLICKED, nullptr);
 
-    create_wifi_screen();
+    wifi_screen_create(landing_screen);
     update_wifi_fields();
-#if !DEVELOPER_MODE
     create_dashboard_access();
-#endif
     lv_screen_load(landing_screen);
 }
 
@@ -736,6 +625,52 @@ void update_temperature()
     } else {
         lv_label_set_text(temperature_label, "-- \xC2\xB0" "C");
         lv_label_set_text(temperature_status_label, "Sensor not found");
+    }
+}
+
+// "used/total" in MB, with one decimal for small numbers.
+void format_mb(char *text, size_t size, const char *name, size_t used, size_t total)
+{
+    const float used_mb = used / (1024.0f * 1024.0f);
+    const float total_mb = total / (1024.0f * 1024.0f);
+    snprintf(text, size, "%s %.1f/%.*f MB", name, used_mb, total_mb < 10.0f ? 1 : 0, total_mb);
+}
+
+// Over 85% in use: shown in red.
+void set_memory_line(lv_obj_t *label, const char *text, size_t used, size_t total)
+{
+    lv_label_set_text(label, text);
+    const bool full = total && used * 100 / total >= 85;
+    lv_obj_set_style_text_color(label, full ? Warning : Muted, LV_PART_MAIN);
+}
+
+// Every two seconds: PSRAM and internal RAM in use, and how full the flash is.
+void update_memory()
+{
+    static uint32_t last_ms;
+    static bool first = true;
+    const uint32_t now = millis();
+    if (!memory_labels[0] || (!first && now - last_ms < 2000)) {
+        return;
+    }
+    first = false;
+    last_ms = now;
+    MemoryStats stats{};
+    memory_stats_read(&stats);
+    char text[40];
+
+    format_mb(text, sizeof(text), "PSRAM", stats.psram_used, stats.psram_total);
+    set_memory_line(memory_labels[0], text, stats.psram_used, stats.psram_total);
+    snprintf(text, sizeof(text), "RAM %u/%u KB", static_cast<unsigned>(stats.ram_used / 1024),
+             static_cast<unsigned>(stats.ram_total / 1024));
+    set_memory_line(memory_labels[1], text, stats.ram_used, stats.ram_total);
+    format_mb(text, sizeof(text), "App", stats.app_used, stats.app_total);
+    set_memory_line(memory_labels[2], text, stats.app_used, stats.app_total);
+    if (stats.files_total) {
+        format_mb(text, sizeof(text), "Files", stats.files_used, stats.files_total);
+        set_memory_line(memory_labels[3], text, stats.files_used, stats.files_total);
+    } else {
+        set_memory_line(memory_labels[3], "Files --", 0, 0);
     }
 }
 
@@ -817,14 +752,43 @@ void update_clock()
     lv_label_set_text_fmt(clock_source_label, "%s / SAST, from %s", date, from);
 }
 
+#if !DEVELOPER_MODE
+// Another learner may have been selected or created: show the buttons only to admins.
+void update_dashboard_access()
+{
+    if (!dashboard_buttons[0]) {
+        return;
+    }
+    const bool hidden = !users_current_is_admin();
+    if (hidden == lv_obj_has_flag(dashboard_buttons[0], LV_OBJ_FLAG_HIDDEN)) {
+        return;
+    }
+    for (lv_obj_t *button : dashboard_buttons) {
+        if (hidden) {
+            lv_obj_add_flag(button, LV_OBJ_FLAG_HIDDEN);
+        } else {
+            lv_obj_remove_flag(button, LV_OBJ_FLAG_HIDDEN);
+        }
+    }
+    if (hidden) {
+        close_pin_dialog();
+    }
+}
+#endif
+
 extern "C" void landing_screen_tick()
 {
+#if !DEVELOPER_MODE
+    update_dashboard_access();
+#endif
     update_temperature();
     update_clock();
     update_rfid();
+    update_memory();
     if (wifi_read_status(wifi_status, sizeof(wifi_status))) {
         update_wifi_fields();
     }
+    wifi_screen_tick();
     if (sd_service_read_status(sd_status, sizeof(sd_status))) {
         update_wifi_fields();
     }

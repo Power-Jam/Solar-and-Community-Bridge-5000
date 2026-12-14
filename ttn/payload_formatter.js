@@ -5,6 +5,8 @@
 //   FPort 10  int16 temperature (0.01 C)
 //   FPort 20  uint8 battery charge (%)
 //   FPort 40  int32 latitude, int32 longitude (1e-7 deg), uint8 satellites (255 = unknown)
+//   FPort 50  uint16 used and total (KB) for PSRAM, internal RAM, firmware (app) and the
+//             pictures partition (files), in that order: 16 bytes
 
 function readUint(bytes, offset, length) {
   var value = 0;
@@ -44,6 +46,21 @@ function decodeUplink(input) {
       };
       if (bytes[8] !== 255) {
         data.gps.satellites = bytes[8];
+      }
+      return { data: data };
+
+    case 50:
+      if (bytes.length !== 16) break;
+      var names = ["psram", "ram", "app", "files"];
+      data.memory = {};
+      for (var m = 0; m < names.length; m++) {
+        var used = readUint(bytes, m * 4, 2);
+        var total = readUint(bytes, m * 4 + 2, 2);
+        data.memory[names[m]] = {
+          used_kb: used,
+          total_kb: total,
+          used_percent: total ? Math.round(used * 1000 / total) / 10 : null
+        };
       }
       return { data: data };
 

@@ -16,49 +16,77 @@ struct Background {
     const char *path;
 };
 
-// JPGs have no transparency, so each level has its own crop that includes the road behind it.
+// Transparent layers, so every level shares them and the road shows through around the oval
+// (made by tools/make_level_layers.py).
 #define LEVEL_POINT_IMAGES(n)                                                       \
-    {&objects.level_point_##n##__level_image, "S:/assets/level-" #n ".jpg"},         \
-    {&objects.level_point_##n##__level_done_image, "S:/assets/level-" #n "-done.jpg"}, \
-    {&objects.level_point_##n##__level_ongoing_image, "S:/assets/level-" #n "-ongoing.jpg"}
+    {&objects.level_point_##n##__level_image, "S:/assets/level.lay"},                \
+    {&objects.level_point_##n##__level_done_image, "S:/assets/level-done.lay"},      \
+    {&objects.level_point_##n##__level_ongoing_image, "S:/assets/level-ongoing.lay"}
+
+// The nav bar, its title and the Back, User selection and Help pills (with their text) are drawn
+// by EEZ; their icons and the battery and coins buttons are pictures, the same on every screen
+// (the NavBar shows the ones its layout needs).
+#define NAV_BAR_IMAGES(screen)                                                                   \
+    {&objects.nav_bar_##screen##__back_icon, "S:/assets/nav/back-icon.lay"},                     \
+    {&objects.nav_bar_##screen##__user_selection_icon, "S:/assets/nav/user-icon.lay"},           \
+    {&objects.nav_bar_##screen##__battery_image, "S:/assets/nav/battery.jpg"},                   \
+    {&objects.nav_bar_##screen##__battery_image_no_coins, "S:/assets/nav/battery.jpg"},          \
+    {&objects.nav_bar_##screen##__help_icon, "S:/assets/nav/help-icon.lay"},                     \
+    {&objects.nav_bar_##screen##__help_icon_no_coins, "S:/assets/nav/help-icon.lay"},            \
+    {&objects.nav_bar_##screen##__coins_image, "S:/assets/nav/coins.jpg"}
 
 #define USER_ROW_ARROW(n) {&objects.user_row_##n##_arrow, "S:/assets/arrow-row.jpg"}
+
+// The buttons themselves (fill, text) are EEZ widgets; only their icons are pictures, transparent
+// layers cut from the Figma renders (tools/button-icons/cut_buttons.py).
+#define BUTTON_ICON(widget, name) {&objects.widget##_icon, "S:/assets/buttons/" #name ".lay"}
 
 // Every avatar in every size a screen shows it; users_service picks them per learner.
 #define AVATAR_FILES(n)                                                                  "S:/assets/avatars/avatar-" #n "-210.jpg", "S:/assets/avatars/avatar-" #n "-90.jpg",     "S:/assets/avatars/avatar-" #n "-42.jpg", "S:/assets/avatars/avatar-" #n "-nav.jpg"
 
-// Dress-up figure layers (see shop_service); every avatar's are kept, so switching learners is instant.
+// Dress-up figure layers (see avatar_shop); every avatar's are kept, so switching learners is instant.
 #define FIGURE_AVATAR_FILES(n)                                                              \
     "S:/assets/figure/base-" #n ".lay", "S:/assets/figure/hair-back-" #n ".lay",          \
     "S:/assets/figure/hair-back-" #n "-hat.lay", "S:/assets/figure/hair-front-" #n ".lay", \
     "S:/assets/figure/hair-front-" #n "-hat.lay"
+// The avatar shop's items (see avatar_shop): on the figure, in its popup and in the profile's outfit.
 #define FIGURE_ITEM_FILE(name) "S:/assets/figure/item-" #name ".lay"
-
 #define SHOP_ITEM_FILE(n) "S:/assets/shop/item-" #n ".jpg", "S:/assets/shop/item-" #n "-outfit.jpg"
-
 // "S:" is LV_FS_POSIX_LETTER; LVGL resolves these paths under LV_FS_POSIX_PATH (/sdcard).
 // Files load in this order, so what the user sees first belongs at the top.
 const Background backgrounds[] = {
-    {&objects.homepage_background, "S:/assets/homepage-background.jpg"},
-    {&objects.user_list_background, "S:/assets/user-list-background.jpg"},
+    // Only the parts of a screen that are real pictures, cropped (tools/slim-backgrounds): EEZ places
+    // them, and draws the cards, frames and screen colour around them. The home page, user list,
+    // craft shop and tutorials have no picture left at all.
     {&objects.user_creation_background, "S:/assets/user-creation-background.jpg"},
     {&objects.chapter_background, "S:/assets/chapter-background.jpg"},
     {&objects.roadmap_background, "S:/assets/roadmap-background.jpg"},
     {&objects.profile_background, "S:/assets/profile-background.jpg"},
-    {&objects.shop_background, "S:/assets/shop-background.jpg"},
-    {&objects.overlay_buy_wear, "S:/assets/overlay-buy-wear.jpg"},
-    // Title, card and text of each tutorial; tutorial_service plays the GIF over the card.
-    {&objects.tutorial_add_user_background, "S:/assets/tutorial/add-user-background.jpg"},
-    {&objects.tutorial_energy_overview_background, "S:/assets/tutorial/energy-overview-background.jpg"},
-    {&objects.tutorial_shop_background, "S:/assets/tutorial/shop-background.jpg"},
-    {&objects.tutorial_level_background, "S:/assets/tutorial/level-background.jpg"},
-    // One nav bar per screen that has one; the title is part of the image.
-    {&objects.nav_bar_chapters__nav_bar, "S:/assets/nav-bar-chapters.jpg"},
-    {&objects.nav_bar_roadmap__nav_bar, "S:/assets/nav-bar.jpg"},
-    {&objects.nav_bar_level__nav_bar, "S:/assets/nav-bar.jpg"},
-    {&objects.nav_bar_profile__nav_bar, "S:/assets/nav-bar-profile.jpg"},
-    {&objects.nav_bar_shop__nav_bar, "S:/assets/nav-bar-shop.jpg"},
-    {&objects.nav_bar_ai_forecast__nav_bar, "S:/assets/nav-bar-ai-forecast.jpg"},
+    {&objects.overlay_buy_wear, "S:/assets/overlay-product.jpg"},
+    {&objects.avatar_shop_background, "S:/assets/avatar-shop-background.jpg"},
+    {&objects.avatar_overlay_buy_wear, "S:/assets/overlay-buy-wear.jpg"},
+    {&objects.user_search_icon, "S:/assets/buttons/search.lay"},
+    BUTTON_ICON(btn_tutorial, lightbulb),
+    BUTTON_ICON(btn_users, users),
+    BUTTON_ICON(btn_start, play),
+    BUTTON_ICON(add_user_button, plus),
+    BUTTON_ICON(action_user_creation_cancel_10, cancel),
+    BUTTON_ICON(action_user_creation_confirm_11, check),
+    BUTTON_ICON(shop_button, bag),
+    BUTTON_ICON(avatar_shop_button, bag),
+    BUTTON_ICON(user_selection, user),
+    BUTTON_ICON(tutorial_add_user_next, next),
+    BUTTON_ICON(tutorial_energy_overview_next, next),
+    BUTTON_ICON(tutorial_shop_next, next),
+    BUTTON_ICON(tutorial_level_next, next),
+    NAV_BAR_IMAGES(chapters),
+    NAV_BAR_IMAGES(roadmap),
+    NAV_BAR_IMAGES(level),
+    NAV_BAR_IMAGES(profile),
+    NAV_BAR_IMAGES(shop),
+    NAV_BAR_IMAGES(avatar_shop),
+    NAV_BAR_IMAGES(ai_forecast),
+    NAV_BAR_IMAGES(clear_sensors),
     LEVEL_POINT_IMAGES(1),
     LEVEL_POINT_IMAGES(2),
     LEVEL_POINT_IMAGES(3),
@@ -88,24 +116,25 @@ const Background backgrounds[] = {
 const char *const preloaded[] = {
     AVATAR_FILES(1), AVATAR_FILES(2), AVATAR_FILES(3), AVATAR_FILES(4), AVATAR_FILES(5),
     AVATAR_FILES(6), AVATAR_FILES(7), AVATAR_FILES(8), AVATAR_FILES(9),
-    // Shop popup and profile outfit: shop_service picks the items.
+    // Avatar shop popup and profile outfit; the craft products' photos come from the craft store.
     SHOP_ITEM_FILE(1), SHOP_ITEM_FILE(2), SHOP_ITEM_FILE(3), SHOP_ITEM_FILE(4),
     SHOP_ITEM_FILE(5), SHOP_ITEM_FILE(6), SHOP_ITEM_FILE(7), SHOP_ITEM_FILE(8),
     SHOP_ITEM_FILE(9), SHOP_ITEM_FILE(10), SHOP_ITEM_FILE(11), SHOP_ITEM_FILE(12),
     "S:/assets/shop/icon-buy.jpg", "S:/assets/shop/icon-wear.jpg", "S:/assets/shop/outfit-empty.jpg",
-    FIGURE_AVATAR_FILES(1), FIGURE_AVATAR_FILES(2), FIGURE_AVATAR_FILES(3), FIGURE_AVATAR_FILES(4),
-    FIGURE_AVATAR_FILES(5), FIGURE_AVATAR_FILES(6), FIGURE_AVATAR_FILES(7), FIGURE_AVATAR_FILES(8),
-    FIGURE_AVATAR_FILES(9),
     FIGURE_ITEM_FILE(1), FIGURE_ITEM_FILE(2), FIGURE_ITEM_FILE(3), FIGURE_ITEM_FILE(4),
     FIGURE_ITEM_FILE(5), FIGURE_ITEM_FILE(6), FIGURE_ITEM_FILE(7), FIGURE_ITEM_FILE(8),
     FIGURE_ITEM_FILE(9), FIGURE_ITEM_FILE(10), FIGURE_ITEM_FILE(11), FIGURE_ITEM_FILE(12),
     FIGURE_ITEM_FILE(10-seated), FIGURE_ITEM_FILE(11-seated), FIGURE_ITEM_FILE(12-seated),
-    FIGURE_ITEM_FILE(5-back), "S:/assets/figure/shoes-default.lay", "S:/assets/figure/shoes-default-seated.lay",
+    FIGURE_ITEM_FILE(5-back),
+    FIGURE_AVATAR_FILES(1), FIGURE_AVATAR_FILES(2), FIGURE_AVATAR_FILES(3), FIGURE_AVATAR_FILES(4),
+    FIGURE_AVATAR_FILES(5), FIGURE_AVATAR_FILES(6), FIGURE_AVATAR_FILES(7), FIGURE_AVATAR_FILES(8),
+    FIGURE_AVATAR_FILES(9),
+    "S:/assets/figure/shoes-default.lay", "S:/assets/figure/shoes-default-seated.lay",
     "S:/assets/lesson1/keep-up.lay",
 };
 
 // +1 for the splash screen logo.
-constexpr size_t MaxFiles =
+constexpr size_t RegisteredFiles =
     1 + sizeof(backgrounds) / sizeof(backgrounds[0]) + sizeof(preloaded) / sizeof(preloaded[0]);
 
 struct LoadedFile {
@@ -117,8 +146,8 @@ struct LoadedFile {
 };
 
 // One entry per distinct file: widgets showing the same file share its pixels.
-LoadedFile files[MaxFiles];
-const char *file_paths[MaxFiles];
+LoadedFile files[RegisteredFiles];
+const char *file_paths[RegisteredFiles];
 size_t file_count = 0;
 uint32_t loaded_version = 0;
 
@@ -159,6 +188,10 @@ void add_file(const char *path)
 
 void apply_loaded_file(const SdBackground &loaded)
 {
+    if (loaded.index >= file_count) {
+        free(loaded.image.pixels);
+        return;
+    }
     LoadedFile &file = files[loaded.index];
     uint16_t *old_pixels = file.pixels;
 
@@ -221,6 +254,16 @@ const void *screen_backgrounds_layer(const char *path, int16_t *x, int16_t *y)
     *x = file->x;
     *y = file->y;
     return &file->descriptor;
+}
+
+void screen_backgrounds_forget(const char *path)
+{
+    LoadedFile *file = find_file(path);
+    if (file && file->pixels) {
+        free(file->pixels);
+        file->pixels = nullptr;
+        ++loaded_version;
+    }
 }
 
 uint32_t screen_backgrounds_version()

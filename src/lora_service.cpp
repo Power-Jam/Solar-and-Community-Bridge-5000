@@ -3,6 +3,7 @@
 #include "board_config.h"
 #include "gps_service.h"
 #include "ina_service.h"
+#include "memory_stats.h"
 #include "temp_service.h"
 
 #include <Arduino.h>
@@ -36,7 +37,8 @@ struct DownlinkMessage {
 
 constexpr uint8_t AllUplinks = static_cast<uint8_t>(LoraUplink::Temperature) |
                                static_cast<uint8_t>(LoraUplink::Energy) |
-                               static_cast<uint8_t>(LoraUplink::Gps);
+                               static_cast<uint8_t>(LoraUplink::Gps) |
+                               static_cast<uint8_t>(LoraUplink::Memory);
 
 struct Uplink {
     uint8_t port;
@@ -53,6 +55,8 @@ const char *uplink_name(uint8_t uplink)
         return "Energy";
     case LoraUplink::Gps:
         return "GPS";
+    case LoraUplink::Memory:
+        return "Memory";
     }
     return "Uplink";
 }
@@ -116,6 +120,20 @@ const char *build_uplink(uint8_t kind, Uplink &uplink)
         put(uplink, scaled<int32_t>(fix.latitude, 10000000));
         put(uplink, scaled<int32_t>(fix.longitude, 10000000));
         put(uplink, static_cast<uint8_t>(fix.satellites_valid ? fix.satellites : 255));
+        return nullptr;
+    }
+    case LoraUplink::Memory: {
+        // FPort 50: uint16 used and total in KB for PSRAM, internal RAM, firmware (app) and
+        // the pictures partition (files), in that order: 16 bytes.
+        MemoryStats stats{};
+        memory_stats_read(&stats);
+        const size_t values[] = {stats.psram_used, stats.psram_total, stats.ram_used,
+                                 stats.ram_total,  stats.app_used,    stats.app_total,
+                                 stats.files_used, stats.files_total};
+        uplink.port = 50;
+        for (size_t bytes : values) {
+            put(uplink, static_cast<uint16_t>(std::min<size_t>(bytes / 1024, UINT16_MAX)));
+        }
         return nullptr;
     }
     }
@@ -308,7 +326,7 @@ void radio_task(void *)
         868.3, 125, 7, 5, RADIOLIB_SX126X_SYNC_WORD_PUBLIC,
         14, 8, LORA_TCXO_VOLTAGE);
     // Core1262 switch logic is inverted: RXEN=0/TXEN=1 receives, RXEN=1/TXEN=0 transmits.
-    radio.setRfSwitchPins(LORA_GPIO_TX_ENABLE, LORA_GPIO_RX_ENABLE);
+    radio.setRfSwitchPins(LORA_GPIO_RX_ENABLE, LORA_GPIO_TX_ENABLE);
     if (result == RADIOLIB_ERR_NONE) {
         result = radio.setDio2AsRfSwitch(false);
     }
@@ -365,6 +383,8 @@ void radio_task(void *)
          LORA_AUTO_RETRY_MINUTES * 60000UL},
         {static_cast<uint8_t>(LoraUplink::Gps), LORA_AUTO_GPS_MINUTES * 60000UL,
          LORA_AUTO_GPS_RETRY_MINUTES * 60000UL},
+        {static_cast<uint8_t>(LoraUplink::Memory), LORA_AUTO_MEMORY_MINUTES * 60000UL,
+         LORA_AUTO_RETRY_MINUTES * 60000UL},
     };
     // After a send the next one is due after the interval; when there was nothing to send
     // (no fix, no reading) after the shorter retry time.
