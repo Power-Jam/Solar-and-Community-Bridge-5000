@@ -23,6 +23,8 @@ constexpr int32_t ProductPopupPhotoHeight = 133;
 void product_images_want(int32_t product_id, const char *path);
 /** Whether photos are waiting to be downloaded. */
 bool product_images_waiting();
+/** How many photos are known (total) and how many of them are settled: downloaded, or given up. */
+void product_images_progress(size_t *settled, size_t *total);
 /** The next photo to download: false when none is waiting. */
 bool product_images_next(int32_t *product_id, char *path, size_t path_size);
 /** Decode a downloaded JPEG into the card and popup photos. */

@@ -2,6 +2,7 @@
 
 #include "product_images.h"
 #include "time_service.h"
+#include "wifi_service.h"
 
 #include <Arduino.h>
 #include <ArduinoJson.h>
@@ -54,6 +55,15 @@ bool result_ok = true;
 volatile uint32_t result_version = 0;
 
 volatile bool working = false;
+volatile ApiStartup startup = ApiStartup::WaitingForWifi;
+
+void startup_done(const char *why)
+{
+    if (startup != ApiStartup::Done) {
+        startup = ApiStartup::Done;
+        api_log("Start-up load: %s", why);
+    }
+}
 ApiData *pending = nullptr;  // loaded by the task, not taken yet
 ApiData *current = nullptr;  // the LVGL task's
 uint32_t data_version = 0;   // LVGL task only
@@ -605,6 +615,9 @@ void api_task(void *)
         const TickType_t wait = pdMS_TO_TICKS(photos_waiting ? 20 : 1000);
         const bool received = xQueueReceive(commands, &command, wait) == pdTRUE;
         if (!received) {
+            if (startup == ApiStartup::Photos && (!photos_waiting || !wifi_up())) {
+                startup_done(photos_waiting ? "WiFi lost while loading photos" : "products and photos loaded");
+            }
             if (photos_waiting && wifi_up()) {
                 download_next_image();  // not "busy": the dashboard and shop need not wait for it
                 continue;
@@ -612,16 +625,34 @@ void api_task(void *)
             if (!started && wifi_up() && settings_now().email[0]) {
                 started = true;
                 working = true;
+                startup = ApiStartup::Loading;
                 char text[160];
+                bool loaded = false;
                 if (test()) {
-                    const bool loaded = load_all(text, sizeof(text));
+                    loaded = load_all(text, sizeof(text));
                     report(text, loaded);
                 }
+                if (loaded) {
+                    startup = ApiStartup::Photos;
+                } else {
+                    startup_done("the server could not be loaded");
+                }
                 working = false;
+            }
+            if (startup == ApiStartup::WaitingForWifi && !wifi_up()) {
+                char names[WifiMaxSaved][WifiSsidSize];
+                if (millis() >= ApiStartupWifiWaitMs) {
+                    startup_done("no WiFi in time");
+                } else if (wifi_saved_networks(names, WifiMaxSaved) == 0) {
+                    startup_done("no WiFi network saved");
+                }
             }
             continue;
         }
         started = true;
+        if (startup == ApiStartup::WaitingForWifi || startup == ApiStartup::Loading) {
+            startup_done("a request came first");
+        }
         working = true;
         api_log("Request: %s", op_name(command.op));
         char text[160] = "";
@@ -667,9 +698,13 @@ void api_init()
         saved = ApiSettings{};
         // Nothing saved yet: no address either, it is set on the dashboard's Server tab.
     }
+    if (!saved.url[0] || !saved.email[0]) {
+        startup = ApiStartup::Done;  // no server to load from
+    }
     if (!lock || !commands || xTaskCreate(api_task, "api", 12288, nullptr, 1, nullptr) != pdPASS) {
         Serial.println("[API] Unable to start the API task");
         commands = nullptr;
+        startup = ApiStartup::Done;
         return;
     }
     if (!saved.url[0]) {
@@ -719,6 +754,25 @@ void api_status(char *output, size_t output_size)
 {
     Locked locked;
     strlcpy(output, status_text, output_size);
+}
+
+ApiStartup api_startup()
+{
+    return startup;
+}
+
+void api_startup_progress(size_t *done, size_t *total)
+{
+    size_t photos_done = 0;
+    size_t photos = 0;
+    product_images_progress(&photos_done, &photos);
+    const ApiStartup now = startup;
+    *total = 1 + photos;
+    if (now == ApiStartup::Done) {
+        *done = *total;
+    } else {
+        *done = now == ApiStartup::Photos ? 1 + photos_done : 0;
+    }
 }
 
 bool api_connected()

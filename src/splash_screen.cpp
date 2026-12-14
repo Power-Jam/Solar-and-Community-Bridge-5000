@@ -1,5 +1,6 @@
 #include "splash_screen.h"
 
+#include "api_service.h"
 #include "app_start.h"
 #include "eez-flow.h"
 #include "screen_backgrounds.h"
@@ -9,10 +10,13 @@
 #include <Arduino.h>
 #include <lvgl.h>
 
+
 namespace
 {
-// The bar follows the pictures loading into PSRAM and closes when they are done.
-// This is only a safety net in case loading hangs.
+// The bar follows the pictures loading into PSRAM and then the craft shop's first load from the
+// web server (its products and photos), and closes when both are done. The craft shop is waited
+// for only when there is a connection (see api_startup()). This is only a safety net in case
+// loading hangs.
 constexpr uint32_t MaxDurationMs = 60000;
 constexpr const char *DeviceName = "Solar & Community Bridge 5000";
 
@@ -74,6 +78,7 @@ void splash_screen_init()
     lv_obj_set_style_bg_color(bar, Strawberry, LV_PART_INDICATOR);
     lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, LV_PART_INDICATOR);
 
+
     percent_label = add_label("Loading... 0%", &lv_font_montserrat_20, Muted, 486);
 
     started_ms = millis();
@@ -95,10 +100,22 @@ void splash_screen_tick()
         }
     }
 
-    size_t processed = 0;
-    size_t total = 0;
-    const bool finished = sd_service_load_progress(&processed, &total);
-    const int32_t percent = total > 0 ? static_cast<int32_t>(processed * 100 / total) : 0;
+    size_t pictures_done = 0;
+    size_t pictures = 0;
+    const bool pictures_finished = sd_service_load_progress(&pictures_done, &pictures);
+    size_t shop_done = 0;
+    size_t shop = 0;
+    api_startup_progress(&shop_done, &shop);
+    const bool finished = pictures_finished && api_startup() == ApiStartup::Done;
+
+    // Both parts in one bar; it never goes back when the shop learns how many photos there are.
+    const size_t total = pictures + shop;
+    int32_t percent = total > 0 ? static_cast<int32_t>((pictures_done + shop_done) * 100 / total) : 0;
+    if (!finished && percent > 99) {
+        percent = 99;
+    }
+    percent = LV_MAX(percent, lv_bar_get_value(bar));
+
     if (percent != lv_bar_get_value(bar)) {
         lv_bar_set_value(bar, percent, LV_ANIM_ON);
         lv_label_set_text_fmt(percent_label, "Loading... %d%%", static_cast<int>(percent));
