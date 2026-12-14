@@ -9,7 +9,6 @@
 #include "touch.h"
 #include "ui.h"
 #include "landing_screen.h"
-#include "lesson_service.h"
 #include "avatar_shop.h"
 #include "shop_service.h"
 #include "users_service.h"
@@ -40,7 +39,6 @@ namespace
             users_tick();
             shop_tick();
             avatar_shop_tick();
-            lesson_tick();
             landing_screen_tick();
             screen_backgrounds_tick();
             splash_screen_tick();
@@ -104,7 +102,6 @@ void setup()
     users_init();
     shop_init();
     avatar_shop_init();
-    lesson_init();
     landing_screen_init();
     battery_indicator_init();
     energy_overview_init();

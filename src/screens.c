@@ -12,8 +12,8 @@
 
 objects_t objects;
 
-static const char *screen_names[] = { "HomePage", "UserListView", "UserCreation", "Chapters", "Roadmap", "Level1", "Level2", "TestingSensors", "ProfilePage", "ShopPage", "AIForecast", "TutorialAddUser", "TutorialEnergyOverview", "TutorialShop", "TutorialLevel", "AvatarShopPage", "ClearSensors" };
-static const char *object_names[] = { "home_page", "user_list_view", "user_creation", "chapters", "roadmap", "level1", "level2", "testing_sensors", "profile_page", "shop_page", "ai_forecast", "tutorial_add_user", "tutorial_energy_overview", "tutorial_shop", "tutorial_level", "avatar_shop_page", "clear_sensors", "nav_bar_chapters", "nav_bar_chapters__obj0", "nav_bar_chapters__title", "nav_bar_chapters__back_pill", "nav_bar_chapters__back_icon", "nav_bar_chapters__back_label", "nav_bar_chapters__user_selection_pill", "nav_bar_chapters__user_selection_icon", "nav_bar_chapters__user_selection_label", "nav_bar_chapters__battery_image", "nav_bar_chapters__help_pill", "nav_bar_chapters__help_icon", "nav_bar_chapters__help_label", "nav_bar_chapters__coins_image", "nav_bar_chapters__battery_image_no_coins", "nav_bar_chapters__help_pill_no_coins", "nav_bar_chapters__help_icon_no_coins", "nav_bar_chapters__help_label_no_coins", "nav_bar_chapters__back_button", "nav_bar_chapters__battery_button", "nav_bar_chapters__help_button", "nav_bar_chapters__avatar_button", "nav_bar_chapters__avatar_image", "nav_bar_chapters__coins_button", "nav_bar_chapters__obj1", "nav_bar_chapters__battery_button_no_coins", "nav_bar_chapters__help_button_no_coins", "nav_bar_chapters__avatar_button_no_coins", "nav_bar_chapters__avatar_image_no_coins", "nav_bar_roadmap", "nav_bar_roadmap__obj0", "nav_bar_roadmap__title", "nav_bar_roadmap__back_pill", "nav_bar_roadmap__back_icon", "nav_bar_roadmap__back_label", "nav_bar_roadmap__user_selection_pill", "nav_bar_roadmap__user_selection_icon", "nav_bar_roadmap__user_selection_label", "nav_bar_roadmap__battery_image", "nav_bar_roadmap__help_pill", "nav_bar_roadmap__help_icon", "nav_bar_roadmap__help_label", "nav_bar_roadmap__coins_image", "nav_bar_roadmap__battery_image_no_coins", "nav_bar_roadmap__help_pill_no_coins", "nav_bar_roadmap__help_icon_no_coins", "nav_bar_roadmap__help_label_no_coins", "nav_bar_roadmap__back_button", "nav_bar_roadmap__battery_button", "nav_bar_roadmap__help_button", "nav_bar_roadmap__avatar_button", "nav_bar_roadmap__avatar_image", "nav_bar_roadmap__coins_button", "nav_bar_roadmap__obj1", "nav_bar_roadmap__battery_button_no_coins", "nav_bar_roadmap__help_button_no_coins", "nav_bar_roadmap__avatar_button_no_coins", "nav_bar_roadmap__avatar_image_no_coins", "level_point_1", "level_point_1__obj2", "level_point_1__level", "level_point_1__level_image", "level_point_1__level_done", "level_point_1__level_done_image", "level_point_1__level_ongoing", "level_point_1__level_ongoing_image", "level_point_2", "level_point_2__obj2", "level_point_2__level", "level_point_2__level_image", "level_point_2__level_done", "level_point_2__level_done_image", "level_point_2__level_ongoing", "level_point_2__level_ongoing_image", "level_point_3", "level_point_3__obj2", "level_point_3__level", "level_point_3__level_image", "level_point_3__level_done", "level_point_3__level_done_image", "level_point_3__level_ongoing", "level_point_3__level_ongoing_image", "level_point_4", "level_point_4__obj2", "level_point_4__level", "level_point_4__level_image", "level_point_4__level_done", "level_point_4__level_done_image", "level_point_4__level_ongoing", "level_point_4__level_ongoing_image", "level_point_5", "level_point_5__obj2", "level_point_5__level", "level_point_5__level_image", "level_point_5__level_done", "level_point_5__level_done_image", "level_point_5__level_ongoing", "level_point_5__level_ongoing_image", "level_point_6", "level_point_6__obj2", "level_point_6__level", "level_point_6__level_image", "level_point_6__level_done", "level_point_6__level_done_image", "level_point_6__level_ongoing", "level_point_6__level_ongoing_image", "level_point_7", "level_point_7__obj2", "level_point_7__level", "level_point_7__level_image", "level_point_7__level_done", "level_point_7__level_done_image", "level_point_7__level_ongoing", "level_point_7__level_ongoing_image", "level_point_8", "level_point_8__obj2", "level_point_8__level", "level_point_8__level_image", "level_point_8__level_done", "level_point_8__level_done_image", "level_point_8__level_ongoing", "level_point_8__level_ongoing_image", "level1_next", "level1_next__lvl1_complete_level_button", "level1_next__obj3", "nav_bar_level", "nav_bar_level__obj0", "nav_bar_level__title", "nav_bar_level__back_pill", "nav_bar_level__back_icon", "nav_bar_level__back_label", "nav_bar_level__user_selection_pill", "nav_bar_level__user_selection_icon", "nav_bar_level__user_selection_label", "nav_bar_level__battery_image", "nav_bar_level__help_pill", "nav_bar_level__help_icon", "nav_bar_level__help_label", "nav_bar_level__coins_image", "nav_bar_level__battery_image_no_coins", "nav_bar_level__help_pill_no_coins", "nav_bar_level__help_icon_no_coins", "nav_bar_level__help_label_no_coins", "nav_bar_level__back_button", "nav_bar_level__battery_button", "nav_bar_level__help_button", "nav_bar_level__avatar_button", "nav_bar_level__avatar_image", "nav_bar_level__coins_button", "nav_bar_level__obj1", "nav_bar_level__battery_button_no_coins", "nav_bar_level__help_button_no_coins", "nav_bar_level__avatar_button_no_coins", "nav_bar_level__avatar_image_no_coins", "obj0", "obj0__lvl1_complete_level_button", "obj0__obj3", "obj1", "obj1__lvl1_complete_level_button", "obj1__obj3", "nav_bar_profile", "nav_bar_profile__obj0", "nav_bar_profile__title", "nav_bar_profile__back_pill", "nav_bar_profile__back_icon", "nav_bar_profile__back_label", "nav_bar_profile__user_selection_pill", "nav_bar_profile__user_selection_icon", "nav_bar_profile__user_selection_label", "nav_bar_profile__battery_image", "nav_bar_profile__help_pill", "nav_bar_profile__help_icon", "nav_bar_profile__help_label", "nav_bar_profile__coins_image", "nav_bar_profile__battery_image_no_coins", "nav_bar_profile__help_pill_no_coins", "nav_bar_profile__help_icon_no_coins", "nav_bar_profile__help_label_no_coins", "nav_bar_profile__back_button", "nav_bar_profile__battery_button", "nav_bar_profile__help_button", "nav_bar_profile__avatar_button", "nav_bar_profile__avatar_image", "nav_bar_profile__coins_button", "nav_bar_profile__obj1", "nav_bar_profile__battery_button_no_coins", "nav_bar_profile__help_button_no_coins", "nav_bar_profile__avatar_button_no_coins", "nav_bar_profile__avatar_image_no_coins", "nav_bar_shop", "nav_bar_shop__obj0", "nav_bar_shop__title", "nav_bar_shop__back_pill", "nav_bar_shop__back_icon", "nav_bar_shop__back_label", "nav_bar_shop__user_selection_pill", "nav_bar_shop__user_selection_icon", "nav_bar_shop__user_selection_label", "nav_bar_shop__battery_image", "nav_bar_shop__help_pill", "nav_bar_shop__help_icon", "nav_bar_shop__help_label", "nav_bar_shop__coins_image", "nav_bar_shop__battery_image_no_coins", "nav_bar_shop__help_pill_no_coins", "nav_bar_shop__help_icon_no_coins", "nav_bar_shop__help_label_no_coins", "nav_bar_shop__back_button", "nav_bar_shop__battery_button", "nav_bar_shop__help_button", "nav_bar_shop__avatar_button", "nav_bar_shop__avatar_image", "nav_bar_shop__coins_button", "nav_bar_shop__obj1", "nav_bar_shop__battery_button_no_coins", "nav_bar_shop__help_button_no_coins", "nav_bar_shop__avatar_button_no_coins", "nav_bar_shop__avatar_image_no_coins", "nav_bar_ai_forecast", "nav_bar_ai_forecast__obj0", "nav_bar_ai_forecast__title", "nav_bar_ai_forecast__back_pill", "nav_bar_ai_forecast__back_icon", "nav_bar_ai_forecast__back_label", "nav_bar_ai_forecast__user_selection_pill", "nav_bar_ai_forecast__user_selection_icon", "nav_bar_ai_forecast__user_selection_label", "nav_bar_ai_forecast__battery_image", "nav_bar_ai_forecast__help_pill", "nav_bar_ai_forecast__help_icon", "nav_bar_ai_forecast__help_label", "nav_bar_ai_forecast__coins_image", "nav_bar_ai_forecast__battery_image_no_coins", "nav_bar_ai_forecast__help_pill_no_coins", "nav_bar_ai_forecast__help_icon_no_coins", "nav_bar_ai_forecast__help_label_no_coins", "nav_bar_ai_forecast__back_button", "nav_bar_ai_forecast__battery_button", "nav_bar_ai_forecast__help_button", "nav_bar_ai_forecast__avatar_button", "nav_bar_ai_forecast__avatar_image", "nav_bar_ai_forecast__coins_button", "nav_bar_ai_forecast__obj1", "nav_bar_ai_forecast__battery_button_no_coins", "nav_bar_ai_forecast__help_button_no_coins", "nav_bar_ai_forecast__avatar_button_no_coins", "nav_bar_ai_forecast__avatar_image_no_coins", "nav_bar_avatar_shop", "nav_bar_avatar_shop__obj0", "nav_bar_avatar_shop__title", "nav_bar_avatar_shop__back_pill", "nav_bar_avatar_shop__back_icon", "nav_bar_avatar_shop__back_label", "nav_bar_avatar_shop__user_selection_pill", "nav_bar_avatar_shop__user_selection_icon", "nav_bar_avatar_shop__user_selection_label", "nav_bar_avatar_shop__battery_image", "nav_bar_avatar_shop__help_pill", "nav_bar_avatar_shop__help_icon", "nav_bar_avatar_shop__help_label", "nav_bar_avatar_shop__coins_image", "nav_bar_avatar_shop__battery_image_no_coins", "nav_bar_avatar_shop__help_pill_no_coins", "nav_bar_avatar_shop__help_icon_no_coins", "nav_bar_avatar_shop__help_label_no_coins", "nav_bar_avatar_shop__back_button", "nav_bar_avatar_shop__battery_button", "nav_bar_avatar_shop__help_button", "nav_bar_avatar_shop__avatar_button", "nav_bar_avatar_shop__avatar_image", "nav_bar_avatar_shop__coins_button", "nav_bar_avatar_shop__obj1", "nav_bar_avatar_shop__battery_button_no_coins", "nav_bar_avatar_shop__help_button_no_coins", "nav_bar_avatar_shop__avatar_button_no_coins", "nav_bar_avatar_shop__avatar_image_no_coins", "avatar_shop_item_1", "avatar_shop_item_1__card", "avatar_shop_item_1__owned_badge", "avatar_shop_item_1__owned_label", "avatar_shop_item_2", "avatar_shop_item_2__card", "avatar_shop_item_2__owned_badge", "avatar_shop_item_2__owned_label", "avatar_shop_item_3", "avatar_shop_item_3__card", "avatar_shop_item_3__owned_badge", "avatar_shop_item_3__owned_label", "avatar_shop_item_4", "avatar_shop_item_4__card", "avatar_shop_item_4__owned_badge", "avatar_shop_item_4__owned_label", "avatar_shop_item_5", "avatar_shop_item_5__card", "avatar_shop_item_5__owned_badge", "avatar_shop_item_5__owned_label", "avatar_shop_item_6", "avatar_shop_item_6__card", "avatar_shop_item_6__owned_badge", "avatar_shop_item_6__owned_label", "avatar_shop_item_7", "avatar_shop_item_7__card", "avatar_shop_item_7__owned_badge", "avatar_shop_item_7__owned_label", "avatar_shop_item_8", "avatar_shop_item_8__card", "avatar_shop_item_8__owned_badge", "avatar_shop_item_8__owned_label", "avatar_shop_item_9", "avatar_shop_item_9__card", "avatar_shop_item_9__owned_badge", "avatar_shop_item_9__owned_label", "avatar_shop_item_10", "avatar_shop_item_10__card", "avatar_shop_item_10__owned_badge", "avatar_shop_item_10__owned_label", "avatar_shop_item_11", "avatar_shop_item_11__card", "avatar_shop_item_11__owned_badge", "avatar_shop_item_11__owned_label", "avatar_shop_item_12", "avatar_shop_item_12__card", "avatar_shop_item_12__owned_badge", "avatar_shop_item_12__owned_label", "nav_bar_clear_sensors", "nav_bar_clear_sensors__obj0", "nav_bar_clear_sensors__title", "nav_bar_clear_sensors__back_pill", "nav_bar_clear_sensors__back_icon", "nav_bar_clear_sensors__back_label", "nav_bar_clear_sensors__user_selection_pill", "nav_bar_clear_sensors__user_selection_icon", "nav_bar_clear_sensors__user_selection_label", "nav_bar_clear_sensors__battery_image", "nav_bar_clear_sensors__help_pill", "nav_bar_clear_sensors__help_icon", "nav_bar_clear_sensors__help_label", "nav_bar_clear_sensors__coins_image", "nav_bar_clear_sensors__battery_image_no_coins", "nav_bar_clear_sensors__help_pill_no_coins", "nav_bar_clear_sensors__help_icon_no_coins", "nav_bar_clear_sensors__help_label_no_coins", "nav_bar_clear_sensors__back_button", "nav_bar_clear_sensors__battery_button", "nav_bar_clear_sensors__help_button", "nav_bar_clear_sensors__avatar_button", "nav_bar_clear_sensors__avatar_image", "nav_bar_clear_sensors__coins_button", "nav_bar_clear_sensors__obj1", "nav_bar_clear_sensors__battery_button_no_coins", "nav_bar_clear_sensors__help_button_no_coins", "nav_bar_clear_sensors__avatar_button_no_coins", "nav_bar_clear_sensors__avatar_image_no_coins", "home_card", "home_title", "btn_start", "btn_start_icon", "btn_start_label", "btn_tutorial", "btn_tutorial_icon", "btn_tutorial_label", "btn_users", "btn_users_icon", "btn_users_label", "home_avatar_center", "home_name_center", "home_prev", "home_avatar_prev", "home_arrow_prev", "home_name_prev", "home_next", "home_avatar_next", "home_arrow_next", "home_name_next", "user_search_bar", "user_search_icon", "user_list_title", "add_user_button", "add_user_button_icon", "add_user_button_label", "user_search", "user_rows", "user_row_1", "user_row_1_avatar", "user_row_1_name", "user_row_1_arrow", "user_row_2", "user_row_2_avatar", "user_row_2_name", "user_row_2_arrow", "user_row_3", "user_row_3_avatar", "user_row_3_name", "user_row_3_arrow", "user_row_4", "user_row_4_avatar", "user_row_4_name", "user_row_4_arrow", "user_row_5", "user_row_5_avatar", "user_row_5_name", "user_row_5_arrow", "user_row_6", "user_row_6_avatar", "user_row_6_name", "user_row_6_arrow", "user_row_7", "user_row_7_avatar", "user_row_7_name", "user_row_7_arrow", "user_row_8", "user_row_8_avatar", "user_row_8_name", "user_row_8_arrow", "user_row_9", "user_row_9_avatar", "user_row_9_name", "user_row_9_arrow", "user_row_10", "user_row_10_avatar", "user_row_10_name", "user_row_10_arrow", "user_row_11", "user_row_11_avatar", "user_row_11_name", "user_row_11_arrow", "user_row_12", "user_row_12_avatar", "user_row_12_name", "user_row_12_arrow", "user_creation_background", "user_creation_name_title", "user_creation_avatar_title", "action_user_creation_avatar_1_1", "action_user_creation_avatar_2_2", "action_user_creation_avatar_3_3", "action_user_creation_avatar_4_4", "action_user_creation_avatar_5_5", "action_user_creation_avatar_6_6", "action_user_creation_avatar_7_7", "action_user_creation_avatar_8_8", "action_user_creation_avatar_9_9", "action_user_creation_cancel_10", "action_user_creation_cancel_10_icon", "action_user_creation_cancel_10_label", "action_user_creation_confirm_11", "action_user_creation_confirm_11_icon", "action_user_creation_confirm_11_label", "user_name_input", "chapter_background", "chapters_title", "chapters_subtitle", "chapter_1_name", "chapter_2_name", "chapter_3_name", "chapter_4_name", "chapter_1_view", "chapter_2_view", "chapter_3_view", "chapter_4_view", "obj2", "obj3", "obj4", "obj5", "obj6", "roadmap_background", "roadmap_title", "obj7", "level_label_1", "level_label_2", "level_label_3", "level_label_4", "level_label_5", "level_label_6", "level_label_7", "level_label_8", "obj8", "obj9", "lesson_step_0", "lesson_step_0_card_0", "lesson_step_0_pic_0", "lesson_step_0_pic_1", "lesson_step_1", "lesson_step_1_card_0", "lesson_step_1_pic_0", "lesson_step_1_pic_1", "lesson_step_1_pic_2", "lesson_step_1_pic_3", "lesson_step_1_pic_4", "lesson_step_1_pic_5", "lesson_q1_house", "lesson_q1_lamp", "lesson_q1_sun", "lesson_step_2", "lesson_step_2_card_0", "lesson_step_2_pic_0", "lesson_step_2_pic_1", "lesson_step_2_pic_2", "lesson_step_2_pic_3", "lesson_step_2_pic_4", "lesson_step_3", "lesson_step_3_card_0", "lesson_step_3_pic_0", "lesson_step_3_pic_1", "lesson_step_4", "lesson_step_4_card_0", "lesson_step_4_pic_0", "lesson_step_4_pic_1", "lesson_step_5", "lesson_step_5_card_0", "lesson_step_5_pic_0", "lesson_step_5_pic_1", "lesson_step_6", "lesson_step_6_card_0", "lesson_step_6_pic_0", "lesson_step_6_pic_1", "lesson_step_6_pic_2", "lesson_step_6_pic_3", "lesson_step_6_pic_4", "lesson_step_6_pic_5", "lesson_q2_house", "lesson_q2_battery", "lesson_q2_lamp", "lesson_step_7", "lesson_step_7_card_0", "lesson_step_7_pic_0", "lesson_step_7_pic_1", "lesson_step_7_pic_2", "lesson_step_7_pic_3", "lesson_step_7_pic_4", "lesson_branch_1_0", "lesson_branch_1_0_card_0", "lesson_branch_1_0_pic_0", "lesson_branch_1_0_pic_1", "lesson_branch_1_1", "lesson_branch_1_1_card_0", "lesson_branch_1_1_pic_0", "lesson_branch_1_1_pic_1", "lesson_branch_1_2", "lesson_branch_1_2_card_0", "lesson_branch_1_2_pic_0", "lesson_branch_1_2_pic_1", "lesson_branch_1_3", "lesson_branch_1_3_card_0", "lesson_branch_1_3_pic_0", "lesson_branch_1_3_pic_1", "lesson_branch_2_0", "lesson_branch_2_0_card_0", "lesson_branch_2_0_pic_0", "lesson_branch_2_0_pic_1", "lesson_branch_2_1", "lesson_branch_2_1_card_0", "lesson_branch_2_1_pic_0", "lesson_branch_2_1_pic_1", "lesson_branch_2_2", "lesson_branch_2_2_card_0", "lesson_branch_2_2_pic_0", "lesson_branch_2_2_pic_1", "lesson_branch_2_3", "lesson_branch_2_3_card_0", "lesson_branch_2_3_pic_0", "lesson_branch_2_3_pic_1", "lesson_branch_3_0", "lesson_branch_3_0_card_0", "lesson_branch_3_0_pic_0", "lesson_branch_3_0_pic_1", "lesson_branch_3_1", "lesson_branch_3_1_card_0", "lesson_branch_3_1_pic_0", "lesson_branch_3_1_pic_1", "lesson_branch_3_2", "lesson_branch_3_2_card_0", "lesson_branch_3_2_pic_0", "lesson_branch_3_2_pic_1", "lesson_branch_3_3", "lesson_branch_3_3_card_0", "lesson_branch_3_3_pic_0", "lesson_branch_3_3_pic_1", "lesson_keep_up", "obj10", "profile_background", "profile_avatar_title", "profile_history_title", "profile_history_subtitle", "profile_day_1", "profile_day_2", "profile_day_3", "profile_day_4", "profile_day_5", "profile_day_6", "profile_day_7", "profile_chart_achieve", "profile_chart_days", "profile_outfit_title", "shop_button", "shop_button_icon", "shop_button_label", "avatar_shop_button", "avatar_shop_button_icon", "avatar_shop_button_label", "user_selection", "user_selection_icon", "user_selection_label", "profile_name", "profile_figure", "outfit_item_1", "outfit_item_2", "outfit_item_3", "outfit_item_4", "outfit_item_5", "outfit_item_6", "outfit_label_1", "outfit_label_2", "outfit_label_3", "outfit_label_4", "outfit_label_5", "outfit_label_6", "craft_shop_title", "craft_shop_subtitle", "shop_grid", "shop_overlay", "overlay_buy_wear", "product_title", "product_subtitle", "product_availability", "product_price_title", "overlay_item", "close_button", "obj11", "obj12", "obj13", "obj14", "ai_sessions_label", "obj15", "obj16", "obj17", "ai_battery_life_label", "obj18", "obj19", "battery_chart", "obj20", "obj21", "obj22", "chart_time_label_1", "chart_time_label_2", "chart_now_label", "chart_time_label_3", "chart_time_label_4", "forecast_learner_button", "obj23", "forecast_avatar_cover", "tutorial_add_user_card", "tutorial_add_user_frame", "tutorial_add_user_title", "tutorial_add_user_text_1", "tutorial_add_user_text_2", "tutorial_add_user_text_3", "tutorial_add_user_text_4", "tutorial_add_user_gif", "tutorial_add_user_next", "tutorial_add_user_next_icon", "tutorial_add_user_next_label", "tutorial_energy_overview_card", "tutorial_energy_overview_frame", "tutorial_energy_overview_title", "tutorial_energy_overview_text_1", "tutorial_energy_overview_text_2", "tutorial_energy_overview_text_3", "tutorial_energy_overview_text_4", "tutorial_energy_overview_gif", "tutorial_energy_overview_next", "tutorial_energy_overview_next_icon", "tutorial_energy_overview_next_label", "tutorial_shop_card", "tutorial_shop_frame", "tutorial_shop_title", "tutorial_shop_text_1", "tutorial_shop_text_2", "tutorial_shop_text_3", "tutorial_shop_gif", "tutorial_shop_next", "tutorial_shop_next_icon", "tutorial_shop_next_label", "tutorial_level_card", "tutorial_level_frame", "tutorial_level_title", "tutorial_level_text_1", "tutorial_level_text_2", "tutorial_level_text_3", "tutorial_level_text_4", "tutorial_level_gif", "tutorial_level_next", "tutorial_level_next_icon", "tutorial_level_next_label", "avatar_shop_background", "avatar_shop_title", "avatar_shop_subtitle", "avatar_shop_avatar_title", "avatar_shop_price_1", "avatar_shop_price_2", "avatar_shop_price_3", "avatar_shop_price_4", "avatar_shop_price_5", "avatar_shop_price_6", "avatar_shop_price_7", "avatar_shop_price_8", "avatar_shop_price_9", "avatar_shop_price_10", "avatar_shop_price_11", "avatar_shop_price_12", "avatar_shop_figure", "avatar_shop_overlay", "avatar_overlay_buy_wear", "buy_title", "buy_subtitle", "buy_balance", "buy_price_title", "buy_coins", "avatar_overlay_item", "avatar_overlay_action", "avatar_overlay_action_icon", "avatar_overlay_action_title", "avatar_overlay_action_detail", "avatar_close_button", "avatar_overlay_balance", "avatar_overlay_price", "clear_sensors_card", "clear_sensors_title", "clear_sensor_1_free", "clear_sensor_1_free_text", "clear_sensor_1_taken", "clear_sensor_1_tile", "clear_sensor_1_name", "clear_sensor_2_free", "clear_sensor_2_free_text", "clear_sensor_2_taken", "clear_sensor_2_tile", "clear_sensor_2_name", "clear_sensor_3_free", "clear_sensor_3_free_text", "clear_sensor_3_taken", "clear_sensor_3_tile", "clear_sensor_3_name", "clear_sensors_status" };
+static const char *screen_names[] = { "HomePage", "UserListView", "UserCreation", "Chapters", "Roadmap", "Level2", "TestingSensors", "ProfilePage", "ShopPage", "AIForecast", "TutorialAddUser", "TutorialEnergyOverview", "TutorialShop", "TutorialLevel", "AvatarShopPage", "ClearSensors" };
+static const char *object_names[] = { "home_page", "user_list_view", "user_creation", "chapters", "roadmap", "level2", "testing_sensors", "profile_page", "shop_page", "ai_forecast", "tutorial_add_user", "tutorial_energy_overview", "tutorial_shop", "tutorial_level", "avatar_shop_page", "clear_sensors", "nav_bar_chapters", "nav_bar_chapters__obj0", "nav_bar_chapters__title", "nav_bar_chapters__back_pill", "nav_bar_chapters__back_icon", "nav_bar_chapters__back_label", "nav_bar_chapters__user_selection_pill", "nav_bar_chapters__user_selection_icon", "nav_bar_chapters__user_selection_label", "nav_bar_chapters__battery_image", "nav_bar_chapters__help_pill", "nav_bar_chapters__help_icon", "nav_bar_chapters__help_label", "nav_bar_chapters__coins_image", "nav_bar_chapters__battery_image_no_coins", "nav_bar_chapters__help_pill_no_coins", "nav_bar_chapters__help_icon_no_coins", "nav_bar_chapters__help_label_no_coins", "nav_bar_chapters__back_button", "nav_bar_chapters__battery_button", "nav_bar_chapters__help_button", "nav_bar_chapters__avatar_button", "nav_bar_chapters__avatar_image", "nav_bar_chapters__coins_button", "nav_bar_chapters__obj1", "nav_bar_chapters__battery_button_no_coins", "nav_bar_chapters__help_button_no_coins", "nav_bar_chapters__avatar_button_no_coins", "nav_bar_chapters__avatar_image_no_coins", "nav_bar_roadmap", "nav_bar_roadmap__obj0", "nav_bar_roadmap__title", "nav_bar_roadmap__back_pill", "nav_bar_roadmap__back_icon", "nav_bar_roadmap__back_label", "nav_bar_roadmap__user_selection_pill", "nav_bar_roadmap__user_selection_icon", "nav_bar_roadmap__user_selection_label", "nav_bar_roadmap__battery_image", "nav_bar_roadmap__help_pill", "nav_bar_roadmap__help_icon", "nav_bar_roadmap__help_label", "nav_bar_roadmap__coins_image", "nav_bar_roadmap__battery_image_no_coins", "nav_bar_roadmap__help_pill_no_coins", "nav_bar_roadmap__help_icon_no_coins", "nav_bar_roadmap__help_label_no_coins", "nav_bar_roadmap__back_button", "nav_bar_roadmap__battery_button", "nav_bar_roadmap__help_button", "nav_bar_roadmap__avatar_button", "nav_bar_roadmap__avatar_image", "nav_bar_roadmap__coins_button", "nav_bar_roadmap__obj1", "nav_bar_roadmap__battery_button_no_coins", "nav_bar_roadmap__help_button_no_coins", "nav_bar_roadmap__avatar_button_no_coins", "nav_bar_roadmap__avatar_image_no_coins", "level_point_1", "level_point_1__obj2", "level_point_1__level", "level_point_1__level_image", "level_point_1__level_done", "level_point_1__level_done_image", "level_point_1__level_ongoing", "level_point_1__level_ongoing_image", "level_point_2", "level_point_2__obj2", "level_point_2__level", "level_point_2__level_image", "level_point_2__level_done", "level_point_2__level_done_image", "level_point_2__level_ongoing", "level_point_2__level_ongoing_image", "level_point_3", "level_point_3__obj2", "level_point_3__level", "level_point_3__level_image", "level_point_3__level_done", "level_point_3__level_done_image", "level_point_3__level_ongoing", "level_point_3__level_ongoing_image", "level_point_4", "level_point_4__obj2", "level_point_4__level", "level_point_4__level_image", "level_point_4__level_done", "level_point_4__level_done_image", "level_point_4__level_ongoing", "level_point_4__level_ongoing_image", "level_point_5", "level_point_5__obj2", "level_point_5__level", "level_point_5__level_image", "level_point_5__level_done", "level_point_5__level_done_image", "level_point_5__level_ongoing", "level_point_5__level_ongoing_image", "level_point_6", "level_point_6__obj2", "level_point_6__level", "level_point_6__level_image", "level_point_6__level_done", "level_point_6__level_done_image", "level_point_6__level_ongoing", "level_point_6__level_ongoing_image", "level_point_7", "level_point_7__obj2", "level_point_7__level", "level_point_7__level_image", "level_point_7__level_done", "level_point_7__level_done_image", "level_point_7__level_ongoing", "level_point_7__level_ongoing_image", "level_point_8", "level_point_8__obj2", "level_point_8__level", "level_point_8__level_image", "level_point_8__level_done", "level_point_8__level_done_image", "level_point_8__level_ongoing", "level_point_8__level_ongoing_image", "obj0", "obj0__lvl1_complete_level_button", "obj0__obj3", "obj1", "obj1__lvl1_complete_level_button", "obj1__obj3", "nav_bar_profile", "nav_bar_profile__obj0", "nav_bar_profile__title", "nav_bar_profile__back_pill", "nav_bar_profile__back_icon", "nav_bar_profile__back_label", "nav_bar_profile__user_selection_pill", "nav_bar_profile__user_selection_icon", "nav_bar_profile__user_selection_label", "nav_bar_profile__battery_image", "nav_bar_profile__help_pill", "nav_bar_profile__help_icon", "nav_bar_profile__help_label", "nav_bar_profile__coins_image", "nav_bar_profile__battery_image_no_coins", "nav_bar_profile__help_pill_no_coins", "nav_bar_profile__help_icon_no_coins", "nav_bar_profile__help_label_no_coins", "nav_bar_profile__back_button", "nav_bar_profile__battery_button", "nav_bar_profile__help_button", "nav_bar_profile__avatar_button", "nav_bar_profile__avatar_image", "nav_bar_profile__coins_button", "nav_bar_profile__obj1", "nav_bar_profile__battery_button_no_coins", "nav_bar_profile__help_button_no_coins", "nav_bar_profile__avatar_button_no_coins", "nav_bar_profile__avatar_image_no_coins", "nav_bar_shop", "nav_bar_shop__obj0", "nav_bar_shop__title", "nav_bar_shop__back_pill", "nav_bar_shop__back_icon", "nav_bar_shop__back_label", "nav_bar_shop__user_selection_pill", "nav_bar_shop__user_selection_icon", "nav_bar_shop__user_selection_label", "nav_bar_shop__battery_image", "nav_bar_shop__help_pill", "nav_bar_shop__help_icon", "nav_bar_shop__help_label", "nav_bar_shop__coins_image", "nav_bar_shop__battery_image_no_coins", "nav_bar_shop__help_pill_no_coins", "nav_bar_shop__help_icon_no_coins", "nav_bar_shop__help_label_no_coins", "nav_bar_shop__back_button", "nav_bar_shop__battery_button", "nav_bar_shop__help_button", "nav_bar_shop__avatar_button", "nav_bar_shop__avatar_image", "nav_bar_shop__coins_button", "nav_bar_shop__obj1", "nav_bar_shop__battery_button_no_coins", "nav_bar_shop__help_button_no_coins", "nav_bar_shop__avatar_button_no_coins", "nav_bar_shop__avatar_image_no_coins", "nav_bar_ai_forecast", "nav_bar_ai_forecast__obj0", "nav_bar_ai_forecast__title", "nav_bar_ai_forecast__back_pill", "nav_bar_ai_forecast__back_icon", "nav_bar_ai_forecast__back_label", "nav_bar_ai_forecast__user_selection_pill", "nav_bar_ai_forecast__user_selection_icon", "nav_bar_ai_forecast__user_selection_label", "nav_bar_ai_forecast__battery_image", "nav_bar_ai_forecast__help_pill", "nav_bar_ai_forecast__help_icon", "nav_bar_ai_forecast__help_label", "nav_bar_ai_forecast__coins_image", "nav_bar_ai_forecast__battery_image_no_coins", "nav_bar_ai_forecast__help_pill_no_coins", "nav_bar_ai_forecast__help_icon_no_coins", "nav_bar_ai_forecast__help_label_no_coins", "nav_bar_ai_forecast__back_button", "nav_bar_ai_forecast__battery_button", "nav_bar_ai_forecast__help_button", "nav_bar_ai_forecast__avatar_button", "nav_bar_ai_forecast__avatar_image", "nav_bar_ai_forecast__coins_button", "nav_bar_ai_forecast__obj1", "nav_bar_ai_forecast__battery_button_no_coins", "nav_bar_ai_forecast__help_button_no_coins", "nav_bar_ai_forecast__avatar_button_no_coins", "nav_bar_ai_forecast__avatar_image_no_coins", "nav_bar_avatar_shop", "nav_bar_avatar_shop__obj0", "nav_bar_avatar_shop__title", "nav_bar_avatar_shop__back_pill", "nav_bar_avatar_shop__back_icon", "nav_bar_avatar_shop__back_label", "nav_bar_avatar_shop__user_selection_pill", "nav_bar_avatar_shop__user_selection_icon", "nav_bar_avatar_shop__user_selection_label", "nav_bar_avatar_shop__battery_image", "nav_bar_avatar_shop__help_pill", "nav_bar_avatar_shop__help_icon", "nav_bar_avatar_shop__help_label", "nav_bar_avatar_shop__coins_image", "nav_bar_avatar_shop__battery_image_no_coins", "nav_bar_avatar_shop__help_pill_no_coins", "nav_bar_avatar_shop__help_icon_no_coins", "nav_bar_avatar_shop__help_label_no_coins", "nav_bar_avatar_shop__back_button", "nav_bar_avatar_shop__battery_button", "nav_bar_avatar_shop__help_button", "nav_bar_avatar_shop__avatar_button", "nav_bar_avatar_shop__avatar_image", "nav_bar_avatar_shop__coins_button", "nav_bar_avatar_shop__obj1", "nav_bar_avatar_shop__battery_button_no_coins", "nav_bar_avatar_shop__help_button_no_coins", "nav_bar_avatar_shop__avatar_button_no_coins", "nav_bar_avatar_shop__avatar_image_no_coins", "avatar_shop_item_1", "avatar_shop_item_1__card", "avatar_shop_item_1__owned_badge", "avatar_shop_item_1__owned_label", "avatar_shop_item_2", "avatar_shop_item_2__card", "avatar_shop_item_2__owned_badge", "avatar_shop_item_2__owned_label", "avatar_shop_item_3", "avatar_shop_item_3__card", "avatar_shop_item_3__owned_badge", "avatar_shop_item_3__owned_label", "avatar_shop_item_4", "avatar_shop_item_4__card", "avatar_shop_item_4__owned_badge", "avatar_shop_item_4__owned_label", "avatar_shop_item_5", "avatar_shop_item_5__card", "avatar_shop_item_5__owned_badge", "avatar_shop_item_5__owned_label", "avatar_shop_item_6", "avatar_shop_item_6__card", "avatar_shop_item_6__owned_badge", "avatar_shop_item_6__owned_label", "avatar_shop_item_7", "avatar_shop_item_7__card", "avatar_shop_item_7__owned_badge", "avatar_shop_item_7__owned_label", "avatar_shop_item_8", "avatar_shop_item_8__card", "avatar_shop_item_8__owned_badge", "avatar_shop_item_8__owned_label", "avatar_shop_item_9", "avatar_shop_item_9__card", "avatar_shop_item_9__owned_badge", "avatar_shop_item_9__owned_label", "avatar_shop_item_10", "avatar_shop_item_10__card", "avatar_shop_item_10__owned_badge", "avatar_shop_item_10__owned_label", "avatar_shop_item_11", "avatar_shop_item_11__card", "avatar_shop_item_11__owned_badge", "avatar_shop_item_11__owned_label", "avatar_shop_item_12", "avatar_shop_item_12__card", "avatar_shop_item_12__owned_badge", "avatar_shop_item_12__owned_label", "nav_bar_clear_sensors", "nav_bar_clear_sensors__obj0", "nav_bar_clear_sensors__title", "nav_bar_clear_sensors__back_pill", "nav_bar_clear_sensors__back_icon", "nav_bar_clear_sensors__back_label", "nav_bar_clear_sensors__user_selection_pill", "nav_bar_clear_sensors__user_selection_icon", "nav_bar_clear_sensors__user_selection_label", "nav_bar_clear_sensors__battery_image", "nav_bar_clear_sensors__help_pill", "nav_bar_clear_sensors__help_icon", "nav_bar_clear_sensors__help_label", "nav_bar_clear_sensors__coins_image", "nav_bar_clear_sensors__battery_image_no_coins", "nav_bar_clear_sensors__help_pill_no_coins", "nav_bar_clear_sensors__help_icon_no_coins", "nav_bar_clear_sensors__help_label_no_coins", "nav_bar_clear_sensors__back_button", "nav_bar_clear_sensors__battery_button", "nav_bar_clear_sensors__help_button", "nav_bar_clear_sensors__avatar_button", "nav_bar_clear_sensors__avatar_image", "nav_bar_clear_sensors__coins_button", "nav_bar_clear_sensors__obj1", "nav_bar_clear_sensors__battery_button_no_coins", "nav_bar_clear_sensors__help_button_no_coins", "nav_bar_clear_sensors__avatar_button_no_coins", "nav_bar_clear_sensors__avatar_image_no_coins", "home_card", "home_title", "btn_start", "btn_start_icon", "btn_start_label", "btn_tutorial", "btn_tutorial_icon", "btn_tutorial_label", "btn_users", "btn_users_icon", "btn_users_label", "home_avatar_center", "home_name_center", "home_prev", "home_avatar_prev", "home_arrow_prev", "home_name_prev", "home_next", "home_avatar_next", "home_arrow_next", "home_name_next", "user_search_bar", "user_search_icon", "user_list_title", "add_user_button", "add_user_button_icon", "add_user_button_label", "user_search", "user_rows", "user_row_1", "user_row_1_avatar", "user_row_1_name", "user_row_1_arrow", "user_row_2", "user_row_2_avatar", "user_row_2_name", "user_row_2_arrow", "user_row_3", "user_row_3_avatar", "user_row_3_name", "user_row_3_arrow", "user_row_4", "user_row_4_avatar", "user_row_4_name", "user_row_4_arrow", "user_row_5", "user_row_5_avatar", "user_row_5_name", "user_row_5_arrow", "user_row_6", "user_row_6_avatar", "user_row_6_name", "user_row_6_arrow", "user_row_7", "user_row_7_avatar", "user_row_7_name", "user_row_7_arrow", "user_row_8", "user_row_8_avatar", "user_row_8_name", "user_row_8_arrow", "user_row_9", "user_row_9_avatar", "user_row_9_name", "user_row_9_arrow", "user_row_10", "user_row_10_avatar", "user_row_10_name", "user_row_10_arrow", "user_row_11", "user_row_11_avatar", "user_row_11_name", "user_row_11_arrow", "user_row_12", "user_row_12_avatar", "user_row_12_name", "user_row_12_arrow", "user_creation_background", "user_creation_name_title", "user_creation_avatar_title", "action_user_creation_avatar_1_1", "action_user_creation_avatar_2_2", "action_user_creation_avatar_3_3", "action_user_creation_avatar_4_4", "action_user_creation_avatar_5_5", "action_user_creation_avatar_6_6", "action_user_creation_avatar_7_7", "action_user_creation_avatar_8_8", "action_user_creation_avatar_9_9", "action_user_creation_cancel_10", "action_user_creation_cancel_10_icon", "action_user_creation_cancel_10_label", "action_user_creation_confirm_11", "action_user_creation_confirm_11_icon", "action_user_creation_confirm_11_label", "user_name_input", "chapter_background", "chapters_title", "chapters_subtitle", "chapter_1_name", "chapter_2_name", "chapter_3_name", "chapter_4_name", "chapter_1_view", "chapter_2_view", "chapter_3_view", "chapter_4_view", "obj2", "obj3", "obj4", "obj5", "obj6", "roadmap_background", "roadmap_title", "obj7", "level_label_1", "level_label_2", "level_label_3", "level_label_4", "level_label_5", "level_label_6", "level_label_7", "level_label_8", "profile_background", "profile_avatar_title", "profile_history_title", "profile_history_subtitle", "profile_day_1", "profile_day_2", "profile_day_3", "profile_day_4", "profile_day_5", "profile_day_6", "profile_day_7", "profile_chart_achieve", "profile_chart_days", "profile_outfit_title", "shop_button", "shop_button_icon", "shop_button_label", "avatar_shop_button", "avatar_shop_button_icon", "avatar_shop_button_label", "user_selection", "user_selection_icon", "user_selection_label", "profile_name", "profile_figure", "outfit_item_1", "outfit_item_2", "outfit_item_3", "outfit_item_4", "outfit_item_5", "outfit_item_6", "outfit_label_1", "outfit_label_2", "outfit_label_3", "outfit_label_4", "outfit_label_5", "outfit_label_6", "craft_shop_title", "craft_shop_subtitle", "shop_grid", "shop_overlay", "overlay_buy_wear", "product_title", "product_subtitle", "product_availability", "product_price_title", "overlay_item", "close_button", "obj8", "obj9", "obj10", "obj11", "ai_sessions_label", "obj12", "obj13", "obj14", "ai_battery_life_label", "obj15", "obj16", "battery_chart", "obj17", "obj18", "obj19", "chart_time_label_1", "chart_time_label_2", "chart_now_label", "chart_time_label_3", "chart_time_label_4", "forecast_learner_button", "obj20", "forecast_avatar_cover", "tutorial_add_user_card", "tutorial_add_user_frame", "tutorial_add_user_title", "tutorial_add_user_text_1", "tutorial_add_user_text_2", "tutorial_add_user_text_3", "tutorial_add_user_text_4", "tutorial_add_user_gif", "tutorial_add_user_next", "tutorial_add_user_next_icon", "tutorial_add_user_next_label", "tutorial_energy_overview_card", "tutorial_energy_overview_frame", "tutorial_energy_overview_title", "tutorial_energy_overview_text_1", "tutorial_energy_overview_text_2", "tutorial_energy_overview_text_3", "tutorial_energy_overview_text_4", "tutorial_energy_overview_gif", "tutorial_energy_overview_next", "tutorial_energy_overview_next_icon", "tutorial_energy_overview_next_label", "tutorial_shop_card", "tutorial_shop_frame", "tutorial_shop_title", "tutorial_shop_text_1", "tutorial_shop_text_2", "tutorial_shop_text_3", "tutorial_shop_gif", "tutorial_shop_next", "tutorial_shop_next_icon", "tutorial_shop_next_label", "tutorial_level_card", "tutorial_level_frame", "tutorial_level_title", "tutorial_level_text_1", "tutorial_level_text_2", "tutorial_level_text_3", "tutorial_level_text_4", "tutorial_level_gif", "tutorial_level_next", "tutorial_level_next_icon", "tutorial_level_next_label", "avatar_shop_background", "avatar_shop_title", "avatar_shop_subtitle", "avatar_shop_avatar_title", "avatar_shop_price_1", "avatar_shop_price_2", "avatar_shop_price_3", "avatar_shop_price_4", "avatar_shop_price_5", "avatar_shop_price_6", "avatar_shop_price_7", "avatar_shop_price_8", "avatar_shop_price_9", "avatar_shop_price_10", "avatar_shop_price_11", "avatar_shop_price_12", "avatar_shop_figure", "avatar_shop_overlay", "avatar_overlay_buy_wear", "buy_title", "buy_subtitle", "buy_balance", "buy_price_title", "buy_coins", "avatar_overlay_item", "avatar_overlay_action", "avatar_overlay_action_icon", "avatar_overlay_action_title", "avatar_overlay_action_detail", "avatar_close_button", "avatar_overlay_balance", "avatar_overlay_price", "clear_sensors_card", "clear_sensors_title", "clear_sensor_1_free", "clear_sensor_1_free_text", "clear_sensor_1_taken", "clear_sensor_1_tile", "clear_sensor_1_name", "clear_sensor_2_free", "clear_sensor_2_free_text", "clear_sensor_2_taken", "clear_sensor_2_tile", "clear_sensor_2_name", "clear_sensor_3_free", "clear_sensor_3_free_text", "clear_sensor_3_taken", "clear_sensor_3_tile", "clear_sensor_3_name", "clear_sensors_status" };
 
 //
 // Event handlers
@@ -380,7 +380,7 @@ static void event_handler_cb_level_point_level(lv_event_t *e) {
     
     if (event == LV_EVENT_CLICKED) {
         e->user_data = (void *)1;
-        flowPropagateValueLVGLEvent(flowState, -1, 22, e);
+        flowPropagateValueLVGLEvent(flowState, -1, 21, e);
     }
 }
 
@@ -391,7 +391,7 @@ static void event_handler_cb_level_point_level_done(lv_event_t *e) {
     
     if (event == LV_EVENT_CLICKED) {
         e->user_data = (void *)0;
-        flowPropagateValueLVGLEvent(flowState, -1, 22, e);
+        flowPropagateValueLVGLEvent(flowState, -1, 21, e);
     }
 }
 
@@ -402,7 +402,7 @@ static void event_handler_cb_level_point_level_ongoing(lv_event_t *e) {
     
     if (event == LV_EVENT_CLICKED) {
         e->user_data = (void *)0;
-        flowPropagateValueLVGLEvent(flowState, -1, 22, e);
+        flowPropagateValueLVGLEvent(flowState, -1, 21, e);
     }
 }
 
@@ -417,7 +417,7 @@ static void event_handler_cb_complete_level_button_lvl1_complete_level_button(lv
     }
     if (event == LV_EVENT_CLICKED) {
         e->user_data = (void *)0;
-        flowPropagateValueLVGLEvent(flowState, -1, 21, e);
+        flowPropagateValueLVGLEvent(flowState, -1, 20, e);
     }
 }
 
@@ -1977,7 +1977,7 @@ void create_screen_chapters() {
             lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            create_user_widget_nav_bar(obj, getFlowState(flowState, 12), 18);
+            create_user_widget_nav_bar(obj, getFlowState(flowState, 12), 17);
         }
         {
             lv_obj_t *obj = lv_obj_create(parent_obj);
@@ -2080,7 +2080,7 @@ void delete_screen_chapters() {
 void tick_screen_chapters() {
     void *flowState = getFlowState(0, 3);
     (void)flowState;
-    tick_user_widget_nav_bar(getFlowState(flowState, 12), 18);
+    tick_user_widget_nav_bar(getFlowState(flowState, 12), 17);
 }
 
 void create_screen_roadmap() {
@@ -2123,7 +2123,7 @@ void create_screen_roadmap() {
             lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            create_user_widget_nav_bar(obj, getFlowState(flowState, 3), 47);
+            create_user_widget_nav_bar(obj, getFlowState(flowState, 3), 46);
         }
         {
             // LevelPoint_1
@@ -2137,7 +2137,7 @@ void create_screen_roadmap() {
             lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            create_user_widget_level_point(obj, getFlowState(flowState, 4), 76);
+            create_user_widget_level_point(obj, getFlowState(flowState, 4), 75);
         }
         {
             // LevelPoint_2
@@ -2151,7 +2151,7 @@ void create_screen_roadmap() {
             lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            create_user_widget_level_point(obj, getFlowState(flowState, 5), 84);
+            create_user_widget_level_point(obj, getFlowState(flowState, 5), 83);
         }
         {
             // LevelPoint_3
@@ -2165,7 +2165,7 @@ void create_screen_roadmap() {
             lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            create_user_widget_level_point(obj, getFlowState(flowState, 6), 92);
+            create_user_widget_level_point(obj, getFlowState(flowState, 6), 91);
         }
         {
             // LevelPoint_4
@@ -2179,7 +2179,7 @@ void create_screen_roadmap() {
             lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            create_user_widget_level_point(obj, getFlowState(flowState, 7), 100);
+            create_user_widget_level_point(obj, getFlowState(flowState, 7), 99);
         }
         {
             // LevelPoint_5
@@ -2193,7 +2193,7 @@ void create_screen_roadmap() {
             lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            create_user_widget_level_point(obj, getFlowState(flowState, 8), 108);
+            create_user_widget_level_point(obj, getFlowState(flowState, 8), 107);
         }
         {
             // LevelPoint_6
@@ -2207,7 +2207,7 @@ void create_screen_roadmap() {
             lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            create_user_widget_level_point(obj, getFlowState(flowState, 9), 116);
+            create_user_widget_level_point(obj, getFlowState(flowState, 9), 115);
         }
         {
             // LevelPoint_7
@@ -2221,7 +2221,7 @@ void create_screen_roadmap() {
             lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            create_user_widget_level_point(obj, getFlowState(flowState, 10), 124);
+            create_user_widget_level_point(obj, getFlowState(flowState, 10), 123);
         }
         {
             // LevelPoint_8
@@ -2235,7 +2235,7 @@ void create_screen_roadmap() {
             lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            create_user_widget_level_point(obj, getFlowState(flowState, 11), 132);
+            create_user_widget_level_point(obj, getFlowState(flowState, 11), 131);
         }
         {
             lv_obj_t *obj = lv_obj_create(parent_obj);
@@ -2365,15 +2365,15 @@ void delete_screen_roadmap() {
 void tick_screen_roadmap() {
     void *flowState = getFlowState(0, 4);
     (void)flowState;
-    tick_user_widget_nav_bar(getFlowState(flowState, 3), 47);
-    tick_user_widget_level_point(getFlowState(flowState, 4), 76);
-    tick_user_widget_level_point(getFlowState(flowState, 5), 84);
-    tick_user_widget_level_point(getFlowState(flowState, 6), 92);
-    tick_user_widget_level_point(getFlowState(flowState, 7), 100);
-    tick_user_widget_level_point(getFlowState(flowState, 8), 108);
-    tick_user_widget_level_point(getFlowState(flowState, 9), 116);
-    tick_user_widget_level_point(getFlowState(flowState, 10), 124);
-    tick_user_widget_level_point(getFlowState(flowState, 11), 132);
+    tick_user_widget_nav_bar(getFlowState(flowState, 3), 46);
+    tick_user_widget_level_point(getFlowState(flowState, 4), 75);
+    tick_user_widget_level_point(getFlowState(flowState, 5), 83);
+    tick_user_widget_level_point(getFlowState(flowState, 6), 91);
+    tick_user_widget_level_point(getFlowState(flowState, 7), 99);
+    tick_user_widget_level_point(getFlowState(flowState, 8), 107);
+    tick_user_widget_level_point(getFlowState(flowState, 9), 115);
+    tick_user_widget_level_point(getFlowState(flowState, 10), 123);
+    tick_user_widget_level_point(getFlowState(flowState, 11), 131);
     {
         const char *new_val = evalTextProperty(flowState, 13, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.level_label_1);
@@ -2448,1677 +2448,8 @@ void tick_screen_roadmap() {
     }
 }
 
-void create_screen_level1() {
-    void *flowState = getFlowState(0, 5);
-    (void)flowState;
-    lv_obj_t *obj = lv_obj_create(0);
-    objects.level1 = obj;
-    lv_obj_set_pos(obj, 0, 0);
-    lv_obj_set_size(obj, 1024, 600);
-    {
-        lv_obj_t *parent_obj = obj;
-        {
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.obj10 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-        }
-        {
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.obj8 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0xffc3c3), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-        }
-        {
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.obj9 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0x841515), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-        }
-        {
-            // lesson_step_0
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.lesson_step_0 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0xfaf7ef), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    // lesson_step_0_card_0
-                    lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.lesson_step_0_card_0 = obj;
-                    lv_obj_set_pos(obj, 62, 116);
-                    lv_obj_set_size(obj, 900, 430);
-                    lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-                    lv_obj_set_style_bg_color(obj, lv_color_hex(0xf0ebdd), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_radius(obj, 50, LV_PART_MAIN | LV_STATE_DEFAULT);
-                }
-                {
-                    // lesson_step_0_pic_0
-                    lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.lesson_step_0_pic_0 = obj;
-                    lv_obj_set_pos(obj, 268, 187);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                    lv_obj_set_style_text_color(obj, lv_color_hex(0x1b3427), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_font(obj, &ui_font_quicksand_bold_38, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "You have no battery left!");
-                }
-                {
-                    // lesson_step_0_pic_1
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_0_pic_1 = obj;
-                    lv_obj_set_pos(obj, 430, 300);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-            }
-        }
-        {
-            // lesson_step_1
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.lesson_step_1 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0xfaf7ef), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    // lesson_step_1_card_0
-                    lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.lesson_step_1_card_0 = obj;
-                    lv_obj_set_pos(obj, 62, 116);
-                    lv_obj_set_size(obj, 900, 430);
-                    lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-                    lv_obj_set_style_bg_color(obj, lv_color_hex(0xf0ebdd), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_radius(obj, 50, LV_PART_MAIN | LV_STATE_DEFAULT);
-                }
-                {
-                    // lesson_step_1_pic_0
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_1_pic_0 = obj;
-                    lv_obj_set_pos(obj, 345, 315);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_step_1_pic_1
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_1_pic_1 = obj;
-                    lv_obj_set_pos(obj, 664, 323);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_step_1_pic_2
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_1_pic_2 = obj;
-                    lv_obj_set_pos(obj, 122, 248);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_step_1_pic_3
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_1_pic_3 = obj;
-                    lv_obj_set_pos(obj, 757, 248);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_step_1_pic_4
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_1_pic_4 = obj;
-                    lv_obj_set_pos(obj, 430, 248);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_step_1_pic_5
-                    lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.lesson_step_1_pic_5 = obj;
-                    lv_obj_set_pos(obj, 143, 164);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                    lv_obj_set_style_text_color(obj, lv_color_hex(0x1b3427), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_font(obj, &ui_font_quicksand_bold_38, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "What do you need to charge a battery?");
-                }
-                {
-                    // lesson_q1_house
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_q1_house = obj;
-                    lv_obj_set_pos(obj, 588, 442);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_q1_lamp
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_q1_lamp = obj;
-                    lv_obj_set_pos(obj, 486, 443);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_q1_sun
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_q1_sun = obj;
-                    lv_obj_set_pos(obj, 384, 443);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-            }
-        }
-        {
-            // lesson_step_2
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.lesson_step_2 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0xfaf7ef), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    // lesson_step_2_card_0
-                    lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.lesson_step_2_card_0 = obj;
-                    lv_obj_set_pos(obj, 62, 116);
-                    lv_obj_set_size(obj, 900, 430);
-                    lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-                    lv_obj_set_style_bg_color(obj, lv_color_hex(0xf0ebdd), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_radius(obj, 50, LV_PART_MAIN | LV_STATE_DEFAULT);
-                }
-                {
-                    // lesson_step_2_pic_0
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_2_pic_0 = obj;
-                    lv_obj_set_pos(obj, 345, 315);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_step_2_pic_1
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_2_pic_1 = obj;
-                    lv_obj_set_pos(obj, 664, 323);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_step_2_pic_2
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_2_pic_2 = obj;
-                    lv_obj_set_pos(obj, 122, 248);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_step_2_pic_3
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_2_pic_3 = obj;
-                    lv_obj_set_pos(obj, 757, 248);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_step_2_pic_4
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_2_pic_4 = obj;
-                    lv_obj_set_pos(obj, 430, 247);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-            }
-        }
-        {
-            // lesson_step_3
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.lesson_step_3 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0xfaf7ef), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    // lesson_step_3_card_0
-                    lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.lesson_step_3_card_0 = obj;
-                    lv_obj_set_pos(obj, 62, 116);
-                    lv_obj_set_size(obj, 900, 430);
-                    lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-                    lv_obj_set_style_bg_color(obj, lv_color_hex(0xf0ebdd), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_radius(obj, 50, LV_PART_MAIN | LV_STATE_DEFAULT);
-                }
-                {
-                    // lesson_step_3_pic_0
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_3_pic_0 = obj;
-                    lv_obj_set_pos(obj, 429, 300);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_step_3_pic_1
-                    lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.lesson_step_3_pic_1 = obj;
-                    lv_obj_set_pos(obj, 260, 187);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                    lv_obj_set_style_text_color(obj, lv_color_hex(0x030100), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_font(obj, &ui_font_quicksand_bold_38, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "Your battery is charging...");
-                }
-            }
-        }
-        {
-            // lesson_step_4
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.lesson_step_4 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0xfaf7ef), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    // lesson_step_4_card_0
-                    lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.lesson_step_4_card_0 = obj;
-                    lv_obj_set_pos(obj, 62, 116);
-                    lv_obj_set_size(obj, 900, 430);
-                    lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-                    lv_obj_set_style_bg_color(obj, lv_color_hex(0xf0ebdd), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_radius(obj, 50, LV_PART_MAIN | LV_STATE_DEFAULT);
-                }
-                {
-                    // lesson_step_4_pic_0
-                    lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.lesson_step_4_pic_0 = obj;
-                    lv_obj_set_pos(obj, 205, 187);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                    lv_obj_set_style_text_color(obj, lv_color_hex(0x030100), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_font(obj, &ui_font_quicksand_bold_38, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "Your battery is charging more...");
-                }
-                {
-                    // lesson_step_4_pic_1
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_4_pic_1 = obj;
-                    lv_obj_set_pos(obj, 430, 325);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-            }
-        }
-        {
-            // lesson_step_5
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.lesson_step_5 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0xfaf7ef), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    // lesson_step_5_card_0
-                    lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.lesson_step_5_card_0 = obj;
-                    lv_obj_set_pos(obj, 62, 116);
-                    lv_obj_set_size(obj, 900, 430);
-                    lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-                    lv_obj_set_style_bg_color(obj, lv_color_hex(0xf0ebdd), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_radius(obj, 50, LV_PART_MAIN | LV_STATE_DEFAULT);
-                }
-                {
-                    // lesson_step_5_pic_0
-                    lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.lesson_step_5_pic_0 = obj;
-                    lv_obj_set_pos(obj, 326, 187);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                    lv_obj_set_style_text_color(obj, lv_color_hex(0x1b3427), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_font(obj, &ui_font_quicksand_bold_38, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "Your battery is full!");
-                }
-                {
-                    // lesson_step_5_pic_1
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_5_pic_1 = obj;
-                    lv_obj_set_pos(obj, 429, 300);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-            }
-        }
-        {
-            // lesson_step_6
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.lesson_step_6 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0xfaf7ef), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    // lesson_step_6_card_0
-                    lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.lesson_step_6_card_0 = obj;
-                    lv_obj_set_pos(obj, 62, 116);
-                    lv_obj_set_size(obj, 900, 430);
-                    lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-                    lv_obj_set_style_bg_color(obj, lv_color_hex(0xf0ebdd), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_radius(obj, 50, LV_PART_MAIN | LV_STATE_DEFAULT);
-                }
-                {
-                    // lesson_step_6_pic_0
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_6_pic_0 = obj;
-                    lv_obj_set_pos(obj, 328, 323);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_step_6_pic_1
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_6_pic_1 = obj;
-                    lv_obj_set_pos(obj, 621, 331);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_step_6_pic_2
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_6_pic_2 = obj;
-                    lv_obj_set_pos(obj, 692, 256);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_step_6_pic_3
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_6_pic_3 = obj;
-                    lv_obj_set_pos(obj, 406, 256);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_step_6_pic_4
-                    lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.lesson_step_6_pic_4 = obj;
-                    lv_obj_set_pos(obj, 100, 168);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                    lv_obj_set_style_text_color(obj, lv_color_hex(0x1b3427), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_font(obj, &ui_font_quicksand_bold_38, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "What would you use your battery charge for?");
-                }
-                {
-                    // lesson_step_6_pic_5
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_6_pic_5 = obj;
-                    lv_obj_set_pos(obj, 115, 256);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_q2_house
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_q2_house = obj;
-                    lv_obj_set_pos(obj, 836, 438);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_q2_battery
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_q2_battery = obj;
-                    lv_obj_set_pos(obj, 632, 439);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_q2_lamp
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_q2_lamp = obj;
-                    lv_obj_set_pos(obj, 734, 439);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-            }
-        }
-        {
-            // lesson_step_7
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.lesson_step_7 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0xfaf7ef), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    // lesson_step_7_card_0
-                    lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.lesson_step_7_card_0 = obj;
-                    lv_obj_set_pos(obj, 62, 116);
-                    lv_obj_set_size(obj, 900, 430);
-                    lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-                    lv_obj_set_style_bg_color(obj, lv_color_hex(0xf0ebdd), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_radius(obj, 50, LV_PART_MAIN | LV_STATE_DEFAULT);
-                }
-                {
-                    // lesson_step_7_pic_0
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_7_pic_0 = obj;
-                    lv_obj_set_pos(obj, 345, 316);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_step_7_pic_1
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_7_pic_1 = obj;
-                    lv_obj_set_pos(obj, 664, 324);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_step_7_pic_2
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_7_pic_2 = obj;
-                    lv_obj_set_pos(obj, 446, 249);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_step_7_pic_3
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_7_pic_3 = obj;
-                    lv_obj_set_pos(obj, 134, 249);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-                {
-                    // lesson_step_7_pic_4
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_step_7_pic_4 = obj;
-                    lv_obj_set_pos(obj, 759, 249);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-            }
-        }
-        {
-            // lesson_branch_1_0
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.lesson_branch_1_0 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0xfaf7ef), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    // lesson_branch_1_0_card_0
-                    lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.lesson_branch_1_0_card_0 = obj;
-                    lv_obj_set_pos(obj, 62, 116);
-                    lv_obj_set_size(obj, 900, 430);
-                    lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-                    lv_obj_set_style_bg_color(obj, lv_color_hex(0xf0ebdd), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_radius(obj, 50, LV_PART_MAIN | LV_STATE_DEFAULT);
-                }
-                {
-                    // lesson_branch_1_0_pic_0
-                    lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.lesson_branch_1_0_pic_0 = obj;
-                    lv_obj_set_pos(obj, 293, 188);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                    lv_obj_set_style_text_color(obj, lv_color_hex(0x030100), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_font(obj, &ui_font_quicksand_bold_38, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "The battery is charged");
-                }
-                {
-                    // lesson_branch_1_0_pic_1
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_branch_1_0_pic_1 = obj;
-                    lv_obj_set_pos(obj, 430, 315);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-            }
-        }
-        {
-            // lesson_branch_1_1
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.lesson_branch_1_1 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0xfaf7ef), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    // lesson_branch_1_1_card_0
-                    lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.lesson_branch_1_1_card_0 = obj;
-                    lv_obj_set_pos(obj, 62, 116);
-                    lv_obj_set_size(obj, 900, 430);
-                    lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-                    lv_obj_set_style_bg_color(obj, lv_color_hex(0xf0ebdd), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_radius(obj, 50, LV_PART_MAIN | LV_STATE_DEFAULT);
-                }
-                {
-                    // lesson_branch_1_1_pic_0
-                    lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.lesson_branch_1_1_pic_0 = obj;
-                    lv_obj_set_pos(obj, 334, 188);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                    lv_obj_set_style_text_color(obj, lv_color_hex(0x030100), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_font(obj, &ui_font_quicksand_bold_38, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "And stays charged");
-                }
-                {
-                    // lesson_branch_1_1_pic_1
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_branch_1_1_pic_1 = obj;
-                    lv_obj_set_pos(obj, 430, 315);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-            }
-        }
-        {
-            // lesson_branch_1_2
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.lesson_branch_1_2 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0xfaf7ef), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    // lesson_branch_1_2_card_0
-                    lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.lesson_branch_1_2_card_0 = obj;
-                    lv_obj_set_pos(obj, 62, 116);
-                    lv_obj_set_size(obj, 900, 430);
-                    lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-                    lv_obj_set_style_bg_color(obj, lv_color_hex(0xf0ebdd), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_radius(obj, 50, LV_PART_MAIN | LV_STATE_DEFAULT);
-                }
-                {
-                    // lesson_branch_1_2_pic_0
-                    lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.lesson_branch_1_2_pic_0 = obj;
-                    lv_obj_set_pos(obj, 289, 187);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                    lv_obj_set_style_text_color(obj, lv_color_hex(0x1b3427), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_font(obj, &ui_font_quicksand_bold_38, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "Until you need to use it");
-                }
-                {
-                    // lesson_branch_1_2_pic_1
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_branch_1_2_pic_1 = obj;
-                    lv_obj_set_pos(obj, 429, 315);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-            }
-        }
-        {
-            // lesson_branch_1_3
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.lesson_branch_1_3 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0xfaf7ef), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    // lesson_branch_1_3_card_0
-                    lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.lesson_branch_1_3_card_0 = obj;
-                    lv_obj_set_pos(obj, 62, 116);
-                    lv_obj_set_size(obj, 900, 430);
-                    lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-                    lv_obj_set_style_bg_color(obj, lv_color_hex(0xf0ebdd), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_radius(obj, 50, LV_PART_MAIN | LV_STATE_DEFAULT);
-                }
-                {
-                    // lesson_branch_1_3_pic_0
-                    lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.lesson_branch_1_3_pic_0 = obj;
-                    lv_obj_set_pos(obj, 229, 187);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                    lv_obj_set_style_text_color(obj, lv_color_hex(0x1b3427), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_font(obj, &ui_font_quicksand_bold_38, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "But you will have energy left!");
-                }
-                {
-                    // lesson_branch_1_3_pic_1
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_branch_1_3_pic_1 = obj;
-                    lv_obj_set_pos(obj, 429, 315);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-            }
-        }
-        {
-            // lesson_branch_2_0
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.lesson_branch_2_0 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0xfaf7ef), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    // lesson_branch_2_0_card_0
-                    lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.lesson_branch_2_0_card_0 = obj;
-                    lv_obj_set_pos(obj, 62, 116);
-                    lv_obj_set_size(obj, 900, 430);
-                    lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-                    lv_obj_set_style_bg_color(obj, lv_color_hex(0xf0ebdd), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_radius(obj, 50, LV_PART_MAIN | LV_STATE_DEFAULT);
-                }
-                {
-                    // lesson_branch_2_0_pic_0
-                    lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.lesson_branch_2_0_pic_0 = obj;
-                    lv_obj_set_pos(obj, 308, 188);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                    lv_obj_set_style_text_color(obj, lv_color_hex(0x1b3427), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_font(obj, &ui_font_quicksand_bold_38, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "You turn on the lamp");
-                }
-                {
-                    // lesson_branch_2_0_pic_1
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_branch_2_0_pic_1 = obj;
-                    lv_obj_set_pos(obj, 430, 315);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-            }
-        }
-        {
-            // lesson_branch_2_1
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.lesson_branch_2_1 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0xfaf7ef), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    // lesson_branch_2_1_card_0
-                    lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.lesson_branch_2_1_card_0 = obj;
-                    lv_obj_set_pos(obj, 62, 116);
-                    lv_obj_set_size(obj, 900, 430);
-                    lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-                    lv_obj_set_style_bg_color(obj, lv_color_hex(0xf0ebdd), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_radius(obj, 50, LV_PART_MAIN | LV_STATE_DEFAULT);
-                }
-                {
-                    // lesson_branch_2_1_pic_0
-                    lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.lesson_branch_2_1_pic_0 = obj;
-                    lv_obj_set_pos(obj, 360, 192);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                    lv_obj_set_style_text_color(obj, lv_color_hex(0x1b3427), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_font(obj, &ui_font_quicksand_bold_38, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "Your house is lit");
-                }
-                {
-                    // lesson_branch_2_1_pic_1
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_branch_2_1_pic_1 = obj;
-                    lv_obj_set_pos(obj, 430, 315);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-            }
-        }
-        {
-            // lesson_branch_2_2
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.lesson_branch_2_2 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0xfaf7ef), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    // lesson_branch_2_2_card_0
-                    lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.lesson_branch_2_2_card_0 = obj;
-                    lv_obj_set_pos(obj, 62, 116);
-                    lv_obj_set_size(obj, 900, 430);
-                    lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-                    lv_obj_set_style_bg_color(obj, lv_color_hex(0xf0ebdd), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_radius(obj, 50, LV_PART_MAIN | LV_STATE_DEFAULT);
-                }
-                {
-                    // lesson_branch_2_2_pic_0
-                    lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.lesson_branch_2_2_pic_0 = obj;
-                    lv_obj_set_pos(obj, 260, 170);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                    lv_obj_set_style_text_color(obj, lv_color_hex(0x1b3427), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_font(obj, &ui_font_quicksand_bold_38, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_line_space(obj, 9, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "But your battery will slowly\nget more empty....");
-                }
-                {
-                    // lesson_branch_2_2_pic_1
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_branch_2_2_pic_1 = obj;
-                    lv_obj_set_pos(obj, 430, 315);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-            }
-        }
-        {
-            // lesson_branch_2_3
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.lesson_branch_2_3 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0xfaf7ef), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    // lesson_branch_2_3_card_0
-                    lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.lesson_branch_2_3_card_0 = obj;
-                    lv_obj_set_pos(obj, 62, 116);
-                    lv_obj_set_size(obj, 900, 430);
-                    lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-                    lv_obj_set_style_bg_color(obj, lv_color_hex(0xf0ebdd), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_radius(obj, 50, LV_PART_MAIN | LV_STATE_DEFAULT);
-                }
-                {
-                    // lesson_branch_2_3_pic_0
-                    lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.lesson_branch_2_3_pic_0 = obj;
-                    lv_obj_set_pos(obj, 261, 170);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                    lv_obj_set_style_text_color(obj, lv_color_hex(0x1b3427), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_font(obj, &ui_font_quicksand_bold_38, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_line_space(obj, 9, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "And you will not have much\nenergy left...");
-                }
-                {
-                    // lesson_branch_2_3_pic_1
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_branch_2_3_pic_1 = obj;
-                    lv_obj_set_pos(obj, 430, 315);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-            }
-        }
-        {
-            // lesson_branch_3_0
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.lesson_branch_3_0 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0xfaf7ef), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    // lesson_branch_3_0_card_0
-                    lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.lesson_branch_3_0_card_0 = obj;
-                    lv_obj_set_pos(obj, 62, 116);
-                    lv_obj_set_size(obj, 900, 430);
-                    lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-                    lv_obj_set_style_bg_color(obj, lv_color_hex(0xf0ebdd), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_radius(obj, 50, LV_PART_MAIN | LV_STATE_DEFAULT);
-                }
-                {
-                    // lesson_branch_3_0_pic_0
-                    lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.lesson_branch_3_0_pic_0 = obj;
-                    lv_obj_set_pos(obj, 233, 187);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                    lv_obj_set_style_text_color(obj, lv_color_hex(0x1b3427), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_font(obj, &ui_font_quicksand_bold_38, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "You power your whole house");
-                }
-                {
-                    // lesson_branch_3_0_pic_1
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_branch_3_0_pic_1 = obj;
-                    lv_obj_set_pos(obj, 430, 315);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-            }
-        }
-        {
-            // lesson_branch_3_1
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.lesson_branch_3_1 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0xfaf7ef), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    // lesson_branch_3_1_card_0
-                    lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.lesson_branch_3_1_card_0 = obj;
-                    lv_obj_set_pos(obj, 62, 116);
-                    lv_obj_set_size(obj, 900, 430);
-                    lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-                    lv_obj_set_style_bg_color(obj, lv_color_hex(0xf0ebdd), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_radius(obj, 50, LV_PART_MAIN | LV_STATE_DEFAULT);
-                }
-                {
-                    // lesson_branch_3_1_pic_0
-                    lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.lesson_branch_3_1_pic_0 = obj;
-                    lv_obj_set_pos(obj, 336, 180);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                    lv_obj_set_style_text_color(obj, lv_color_hex(0x1b3427), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_font(obj, &ui_font_quicksand_bold_38, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_line_space(obj, 8, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "Your airco, tv and\nstove can be used");
-                }
-                {
-                    // lesson_branch_3_1_pic_1
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_branch_3_1_pic_1 = obj;
-                    lv_obj_set_pos(obj, 394, 279);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-            }
-        }
-        {
-            // lesson_branch_3_2
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.lesson_branch_3_2 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0xfaf7ef), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    // lesson_branch_3_2_card_0
-                    lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.lesson_branch_3_2_card_0 = obj;
-                    lv_obj_set_pos(obj, 62, 116);
-                    lv_obj_set_size(obj, 900, 430);
-                    lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-                    lv_obj_set_style_bg_color(obj, lv_color_hex(0xf0ebdd), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_radius(obj, 50, LV_PART_MAIN | LV_STATE_DEFAULT);
-                }
-                {
-                    // lesson_branch_3_2_pic_0
-                    lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.lesson_branch_3_2_pic_0 = obj;
-                    lv_obj_set_pos(obj, 146, 197);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                    lv_obj_set_style_text_color(obj, lv_color_hex(0x1b3427), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_font(obj, &ui_font_quicksand_bold_38, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "But your battery will be empty soon...");
-                }
-                {
-                    // lesson_branch_3_2_pic_1
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_branch_3_2_pic_1 = obj;
-                    lv_obj_set_pos(obj, 430, 315);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-            }
-        }
-        {
-            // lesson_branch_3_3
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.lesson_branch_3_3 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 600);
-            lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_set_style_bg_color(obj, lv_color_hex(0xfaf7ef), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    // lesson_branch_3_3_card_0
-                    lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.lesson_branch_3_3_card_0 = obj;
-                    lv_obj_set_pos(obj, 62, 116);
-                    lv_obj_set_size(obj, 900, 430);
-                    lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);
-                    lv_obj_set_style_bg_color(obj, lv_color_hex(0xf0ebdd), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_radius(obj, 50, LV_PART_MAIN | LV_STATE_DEFAULT);
-                }
-                {
-                    // lesson_branch_3_3_pic_0
-                    lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.lesson_branch_3_3_pic_0 = obj;
-                    lv_obj_set_pos(obj, 254, 170);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                    lv_obj_set_style_text_color(obj, lv_color_hex(0x1b3427), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_font(obj, &ui_font_quicksand_bold_38, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_line_space(obj, 8, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "And you will not be able to\npower your house...");
-                }
-                {
-                    // lesson_branch_3_3_pic_1
-                    lv_obj_t *obj = lv_image_create(parent_obj);
-                    objects.lesson_branch_3_3_pic_1 = obj;
-                    lv_obj_set_pos(obj, 430, 315);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                }
-            }
-        }
-        {
-            // level1_next
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.level1_next = obj;
-            lv_obj_set_pos(obj, 842, 486);
-            lv_obj_set_size(obj, 150, 100);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            create_user_widget_complete_level_button(obj, getFlowState(flowState, 104), 140);
-        }
-        {
-            // NavBarLevel
-            lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.nav_bar_level = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 1024, 66);
-            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            create_user_widget_nav_bar(obj, getFlowState(flowState, 105), 143);
-        }
-        {
-            // lesson_keep_up
-            lv_obj_t *obj = lv_image_create(parent_obj);
-            objects.lesson_keep_up = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-        }
-    }
-    
-    tick_screen_level1();
-}
-
-void delete_screen_level1() {
-    lv_obj_delete(objects.level1);
-    objects.level1 = 0;
-    objects.obj10 = 0;
-    objects.obj8 = 0;
-    objects.obj9 = 0;
-    objects.lesson_step_0 = 0;
-    objects.lesson_step_0_card_0 = 0;
-    objects.lesson_step_0_pic_0 = 0;
-    objects.lesson_step_0_pic_1 = 0;
-    objects.lesson_step_1 = 0;
-    objects.lesson_step_1_card_0 = 0;
-    objects.lesson_step_1_pic_0 = 0;
-    objects.lesson_step_1_pic_1 = 0;
-    objects.lesson_step_1_pic_2 = 0;
-    objects.lesson_step_1_pic_3 = 0;
-    objects.lesson_step_1_pic_4 = 0;
-    objects.lesson_step_1_pic_5 = 0;
-    objects.lesson_q1_house = 0;
-    objects.lesson_q1_lamp = 0;
-    objects.lesson_q1_sun = 0;
-    objects.lesson_step_2 = 0;
-    objects.lesson_step_2_card_0 = 0;
-    objects.lesson_step_2_pic_0 = 0;
-    objects.lesson_step_2_pic_1 = 0;
-    objects.lesson_step_2_pic_2 = 0;
-    objects.lesson_step_2_pic_3 = 0;
-    objects.lesson_step_2_pic_4 = 0;
-    objects.lesson_step_3 = 0;
-    objects.lesson_step_3_card_0 = 0;
-    objects.lesson_step_3_pic_0 = 0;
-    objects.lesson_step_3_pic_1 = 0;
-    objects.lesson_step_4 = 0;
-    objects.lesson_step_4_card_0 = 0;
-    objects.lesson_step_4_pic_0 = 0;
-    objects.lesson_step_4_pic_1 = 0;
-    objects.lesson_step_5 = 0;
-    objects.lesson_step_5_card_0 = 0;
-    objects.lesson_step_5_pic_0 = 0;
-    objects.lesson_step_5_pic_1 = 0;
-    objects.lesson_step_6 = 0;
-    objects.lesson_step_6_card_0 = 0;
-    objects.lesson_step_6_pic_0 = 0;
-    objects.lesson_step_6_pic_1 = 0;
-    objects.lesson_step_6_pic_2 = 0;
-    objects.lesson_step_6_pic_3 = 0;
-    objects.lesson_step_6_pic_4 = 0;
-    objects.lesson_step_6_pic_5 = 0;
-    objects.lesson_q2_house = 0;
-    objects.lesson_q2_battery = 0;
-    objects.lesson_q2_lamp = 0;
-    objects.lesson_step_7 = 0;
-    objects.lesson_step_7_card_0 = 0;
-    objects.lesson_step_7_pic_0 = 0;
-    objects.lesson_step_7_pic_1 = 0;
-    objects.lesson_step_7_pic_2 = 0;
-    objects.lesson_step_7_pic_3 = 0;
-    objects.lesson_step_7_pic_4 = 0;
-    objects.lesson_branch_1_0 = 0;
-    objects.lesson_branch_1_0_card_0 = 0;
-    objects.lesson_branch_1_0_pic_0 = 0;
-    objects.lesson_branch_1_0_pic_1 = 0;
-    objects.lesson_branch_1_1 = 0;
-    objects.lesson_branch_1_1_card_0 = 0;
-    objects.lesson_branch_1_1_pic_0 = 0;
-    objects.lesson_branch_1_1_pic_1 = 0;
-    objects.lesson_branch_1_2 = 0;
-    objects.lesson_branch_1_2_card_0 = 0;
-    objects.lesson_branch_1_2_pic_0 = 0;
-    objects.lesson_branch_1_2_pic_1 = 0;
-    objects.lesson_branch_1_3 = 0;
-    objects.lesson_branch_1_3_card_0 = 0;
-    objects.lesson_branch_1_3_pic_0 = 0;
-    objects.lesson_branch_1_3_pic_1 = 0;
-    objects.lesson_branch_2_0 = 0;
-    objects.lesson_branch_2_0_card_0 = 0;
-    objects.lesson_branch_2_0_pic_0 = 0;
-    objects.lesson_branch_2_0_pic_1 = 0;
-    objects.lesson_branch_2_1 = 0;
-    objects.lesson_branch_2_1_card_0 = 0;
-    objects.lesson_branch_2_1_pic_0 = 0;
-    objects.lesson_branch_2_1_pic_1 = 0;
-    objects.lesson_branch_2_2 = 0;
-    objects.lesson_branch_2_2_card_0 = 0;
-    objects.lesson_branch_2_2_pic_0 = 0;
-    objects.lesson_branch_2_2_pic_1 = 0;
-    objects.lesson_branch_2_3 = 0;
-    objects.lesson_branch_2_3_card_0 = 0;
-    objects.lesson_branch_2_3_pic_0 = 0;
-    objects.lesson_branch_2_3_pic_1 = 0;
-    objects.lesson_branch_3_0 = 0;
-    objects.lesson_branch_3_0_card_0 = 0;
-    objects.lesson_branch_3_0_pic_0 = 0;
-    objects.lesson_branch_3_0_pic_1 = 0;
-    objects.lesson_branch_3_1 = 0;
-    objects.lesson_branch_3_1_card_0 = 0;
-    objects.lesson_branch_3_1_pic_0 = 0;
-    objects.lesson_branch_3_1_pic_1 = 0;
-    objects.lesson_branch_3_2 = 0;
-    objects.lesson_branch_3_2_card_0 = 0;
-    objects.lesson_branch_3_2_pic_0 = 0;
-    objects.lesson_branch_3_2_pic_1 = 0;
-    objects.lesson_branch_3_3 = 0;
-    objects.lesson_branch_3_3_card_0 = 0;
-    objects.lesson_branch_3_3_pic_0 = 0;
-    objects.lesson_branch_3_3_pic_1 = 0;
-    objects.level1_next = 0;
-    objects.nav_bar_level = 0;
-    objects.lesson_keep_up = 0;
-    deletePageFlowState(5);
-}
-
-void tick_screen_level1() {
-    void *flowState = getFlowState(0, 5);
-    (void)flowState;
-    {
-        bool new_val = evalBooleanProperty(flowState, 0, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.obj10, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.obj10;
-            if (new_val) {
-                lv_obj_add_flag(objects.obj10, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.obj10, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 2, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.obj8, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.obj8;
-            if (new_val) {
-                lv_obj_add_flag(objects.obj8, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.obj8, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 3, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.obj9, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.obj9;
-            if (new_val) {
-                lv_obj_add_flag(objects.obj9, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.obj9, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 4, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.lesson_step_0, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.lesson_step_0;
-            if (new_val) {
-                lv_obj_add_flag(objects.lesson_step_0, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.lesson_step_0, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 8, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.lesson_step_1, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.lesson_step_1;
-            if (new_val) {
-                lv_obj_add_flag(objects.lesson_step_1, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.lesson_step_1, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 19, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.lesson_step_2, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.lesson_step_2;
-            if (new_val) {
-                lv_obj_add_flag(objects.lesson_step_2, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.lesson_step_2, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 26, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.lesson_step_3, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.lesson_step_3;
-            if (new_val) {
-                lv_obj_add_flag(objects.lesson_step_3, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.lesson_step_3, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 30, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.lesson_step_4, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.lesson_step_4;
-            if (new_val) {
-                lv_obj_add_flag(objects.lesson_step_4, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.lesson_step_4, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 34, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.lesson_step_5, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.lesson_step_5;
-            if (new_val) {
-                lv_obj_add_flag(objects.lesson_step_5, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.lesson_step_5, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 38, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.lesson_step_6, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.lesson_step_6;
-            if (new_val) {
-                lv_obj_add_flag(objects.lesson_step_6, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.lesson_step_6, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 49, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.lesson_step_7, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.lesson_step_7;
-            if (new_val) {
-                lv_obj_add_flag(objects.lesson_step_7, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.lesson_step_7, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 56, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.lesson_branch_1_0, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.lesson_branch_1_0;
-            if (new_val) {
-                lv_obj_add_flag(objects.lesson_branch_1_0, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.lesson_branch_1_0, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 60, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.lesson_branch_1_1, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.lesson_branch_1_1;
-            if (new_val) {
-                lv_obj_add_flag(objects.lesson_branch_1_1, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.lesson_branch_1_1, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 64, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.lesson_branch_1_2, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.lesson_branch_1_2;
-            if (new_val) {
-                lv_obj_add_flag(objects.lesson_branch_1_2, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.lesson_branch_1_2, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 68, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.lesson_branch_1_3, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.lesson_branch_1_3;
-            if (new_val) {
-                lv_obj_add_flag(objects.lesson_branch_1_3, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.lesson_branch_1_3, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 72, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.lesson_branch_2_0, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.lesson_branch_2_0;
-            if (new_val) {
-                lv_obj_add_flag(objects.lesson_branch_2_0, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.lesson_branch_2_0, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 76, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.lesson_branch_2_1, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.lesson_branch_2_1;
-            if (new_val) {
-                lv_obj_add_flag(objects.lesson_branch_2_1, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.lesson_branch_2_1, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 80, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.lesson_branch_2_2, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.lesson_branch_2_2;
-            if (new_val) {
-                lv_obj_add_flag(objects.lesson_branch_2_2, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.lesson_branch_2_2, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 84, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.lesson_branch_2_3, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.lesson_branch_2_3;
-            if (new_val) {
-                lv_obj_add_flag(objects.lesson_branch_2_3, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.lesson_branch_2_3, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 88, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.lesson_branch_3_0, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.lesson_branch_3_0;
-            if (new_val) {
-                lv_obj_add_flag(objects.lesson_branch_3_0, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.lesson_branch_3_0, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 92, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.lesson_branch_3_1, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.lesson_branch_3_1;
-            if (new_val) {
-                lv_obj_add_flag(objects.lesson_branch_3_1, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.lesson_branch_3_1, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 96, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.lesson_branch_3_2, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.lesson_branch_3_2;
-            if (new_val) {
-                lv_obj_add_flag(objects.lesson_branch_3_2, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.lesson_branch_3_2, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 100, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.lesson_branch_3_3, LV_OBJ_FLAG_HIDDEN);
-        if (new_val != cur_val) {
-            tick_value_change_obj = objects.lesson_branch_3_3;
-            if (new_val) {
-                lv_obj_add_flag(objects.lesson_branch_3_3, LV_OBJ_FLAG_HIDDEN);
-            } else {
-                lv_obj_remove_flag(objects.lesson_branch_3_3, LV_OBJ_FLAG_HIDDEN);
-            }
-            tick_value_change_obj = NULL;
-        }
-    }
-    tick_user_widget_complete_level_button(getFlowState(flowState, 104), 140);
-    tick_user_widget_nav_bar(getFlowState(flowState, 105), 143);
-}
-
 void create_screen_level2() {
-    void *flowState = getFlowState(0, 6);
+    void *flowState = getFlowState(0, 5);
     (void)flowState;
     lv_obj_t *obj = lv_obj_create(0);
     objects.level2 = obj;
@@ -4137,7 +2468,7 @@ void create_screen_level2() {
             lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            create_user_widget_complete_level_button(obj, getFlowState(flowState, 0), 172);
+            create_user_widget_complete_level_button(obj, getFlowState(flowState, 0), 139);
         }
     }
     
@@ -4148,17 +2479,17 @@ void delete_screen_level2() {
     lv_obj_delete(objects.level2);
     objects.level2 = 0;
     objects.obj0 = 0;
-    deletePageFlowState(6);
+    deletePageFlowState(5);
 }
 
 void tick_screen_level2() {
-    void *flowState = getFlowState(0, 6);
+    void *flowState = getFlowState(0, 5);
     (void)flowState;
-    tick_user_widget_complete_level_button(getFlowState(flowState, 0), 172);
+    tick_user_widget_complete_level_button(getFlowState(flowState, 0), 139);
 }
 
 void create_screen_testing_sensors() {
-    void *flowState = getFlowState(0, 7);
+    void *flowState = getFlowState(0, 6);
     (void)flowState;
     lv_obj_t *obj = lv_obj_create(0);
     objects.testing_sensors = obj;
@@ -4219,7 +2550,7 @@ void create_screen_testing_sensors() {
             lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            create_user_widget_complete_level_button(obj, getFlowState(flowState, 7), 175);
+            create_user_widget_complete_level_button(obj, getFlowState(flowState, 7), 142);
         }
     }
     
@@ -4230,17 +2561,17 @@ void delete_screen_testing_sensors() {
     lv_obj_delete(objects.testing_sensors);
     objects.testing_sensors = 0;
     objects.obj1 = 0;
-    deletePageFlowState(7);
+    deletePageFlowState(6);
 }
 
 void tick_screen_testing_sensors() {
-    void *flowState = getFlowState(0, 7);
+    void *flowState = getFlowState(0, 6);
     (void)flowState;
-    tick_user_widget_complete_level_button(getFlowState(flowState, 7), 175);
+    tick_user_widget_complete_level_button(getFlowState(flowState, 7), 142);
 }
 
 void create_screen_profile_page() {
-    void *flowState = getFlowState(0, 8);
+    void *flowState = getFlowState(0, 7);
     (void)flowState;
     lv_obj_t *obj = lv_obj_create(0);
     objects.profile_page = obj;
@@ -4399,7 +2730,7 @@ void create_screen_profile_page() {
             lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            create_user_widget_nav_bar(obj, getFlowState(flowState, 15), 178);
+            create_user_widget_nav_bar(obj, getFlowState(flowState, 15), 145);
         }
         {
             // shop-button
@@ -4695,17 +3026,17 @@ void delete_screen_profile_page() {
     objects.outfit_label_4 = 0;
     objects.outfit_label_5 = 0;
     objects.outfit_label_6 = 0;
-    deletePageFlowState(8);
+    deletePageFlowState(7);
 }
 
 void tick_screen_profile_page() {
-    void *flowState = getFlowState(0, 8);
+    void *flowState = getFlowState(0, 7);
     (void)flowState;
-    tick_user_widget_nav_bar(getFlowState(flowState, 15), 178);
+    tick_user_widget_nav_bar(getFlowState(flowState, 15), 145);
 }
 
 void create_screen_shop_page() {
-    void *flowState = getFlowState(0, 9);
+    void *flowState = getFlowState(0, 8);
     (void)flowState;
     lv_obj_t *obj = lv_obj_create(0);
     objects.shop_page = obj;
@@ -4747,7 +3078,7 @@ void create_screen_shop_page() {
             lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            create_user_widget_nav_bar(obj, getFlowState(flowState, 3), 207);
+            create_user_widget_nav_bar(obj, getFlowState(flowState, 3), 174);
         }
         {
             // shop_grid
@@ -4868,13 +3199,13 @@ void delete_screen_shop_page() {
     objects.product_price_title = 0;
     objects.overlay_item = 0;
     objects.close_button = 0;
-    deletePageFlowState(9);
+    deletePageFlowState(8);
 }
 
 void tick_screen_shop_page() {
-    void *flowState = getFlowState(0, 9);
+    void *flowState = getFlowState(0, 8);
     (void)flowState;
-    tick_user_widget_nav_bar(getFlowState(flowState, 3), 207);
+    tick_user_widget_nav_bar(getFlowState(flowState, 3), 174);
     {
         bool new_val = evalBooleanProperty(flowState, 5, 3, "Failed to evaluate Hidden flag");
         bool cur_val = lv_obj_has_flag(objects.shop_overlay, LV_OBJ_FLAG_HIDDEN);
@@ -4891,7 +3222,7 @@ void tick_screen_shop_page() {
 }
 
 void create_screen_ai_forecast() {
-    void *flowState = getFlowState(0, 10);
+    void *flowState = getFlowState(0, 9);
     (void)flowState;
     lv_obj_t *obj = lv_obj_create(0);
     objects.ai_forecast = obj;
@@ -4912,11 +3243,11 @@ void create_screen_ai_forecast() {
             lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            create_user_widget_nav_bar(obj, getFlowState(flowState, 0), 236);
+            create_user_widget_nav_bar(obj, getFlowState(flowState, 0), 203);
         }
         {
             lv_obj_t *obj = lv_label_create(parent_obj);
-            objects.obj11 = obj;
+            objects.obj8 = obj;
             lv_obj_set_pos(obj, 56, 78);
             lv_obj_set_size(obj, 500, LV_SIZE_CONTENT);
             lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICK_FOCUSABLE|LV_OBJ_FLAG_SCROLLABLE);
@@ -4927,7 +3258,7 @@ void create_screen_ai_forecast() {
         }
         {
             lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.obj12 = obj;
+            objects.obj9 = obj;
             lv_obj_set_pos(obj, 65, 173);
             lv_obj_set_size(obj, 260, 145);
             lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_CLICK_FOCUSABLE|LV_OBJ_FLAG_SCROLLABLE);
@@ -4944,7 +3275,7 @@ void create_screen_ai_forecast() {
                 lv_obj_t *parent_obj = obj;
                 {
                     lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.obj13 = obj;
+                    objects.obj10 = obj;
                     lv_obj_set_pos(obj, 17, 12);
                     lv_obj_set_size(obj, 236, LV_SIZE_CONTENT);
                     lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICK_FOCUSABLE|LV_OBJ_FLAG_SCROLLABLE);
@@ -4955,7 +3286,7 @@ void create_screen_ai_forecast() {
                 }
                 {
                     lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.obj14 = obj;
+                    objects.obj11 = obj;
                     lv_obj_set_pos(obj, 97, 54);
                     lv_obj_set_size(obj, 66, 66);
                     lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_CLICK_FOCUSABLE|LV_OBJ_FLAG_SCROLLABLE);
@@ -4987,7 +3318,7 @@ void create_screen_ai_forecast() {
         }
         {
             lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.obj15 = obj;
+            objects.obj12 = obj;
             lv_obj_set_pos(obj, 65, 344);
             lv_obj_set_size(obj, 260, 170);
             lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_CLICK_FOCUSABLE|LV_OBJ_FLAG_SCROLLABLE);
@@ -5004,7 +3335,7 @@ void create_screen_ai_forecast() {
                 lv_obj_t *parent_obj = obj;
                 {
                     lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.obj16 = obj;
+                    objects.obj13 = obj;
                     lv_obj_set_pos(obj, 17, 12);
                     lv_obj_set_size(obj, 236, LV_SIZE_CONTENT);
                     lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICK_FOCUSABLE|LV_OBJ_FLAG_SCROLLABLE);
@@ -5015,7 +3346,7 @@ void create_screen_ai_forecast() {
                 }
                 {
                     lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.obj17 = obj;
+                    objects.obj14 = obj;
                     lv_obj_set_pos(obj, 20, 79);
                     lv_obj_set_size(obj, 220, 66);
                     lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_CLICK_FOCUSABLE|LV_OBJ_FLAG_SCROLLABLE);
@@ -5047,7 +3378,7 @@ void create_screen_ai_forecast() {
         }
         {
             lv_obj_t *obj = lv_label_create(parent_obj);
-            objects.obj18 = obj;
+            objects.obj15 = obj;
             lv_obj_set_pos(obj, 394, 173);
             lv_obj_set_size(obj, 500, LV_SIZE_CONTENT);
             lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICK_FOCUSABLE|LV_OBJ_FLAG_SCROLLABLE);
@@ -5058,7 +3389,7 @@ void create_screen_ai_forecast() {
         }
         {
             lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.obj19 = obj;
+            objects.obj16 = obj;
             lv_obj_set_pos(obj, 389, 222);
             lv_obj_set_size(obj, 548, 292);
             lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_CLICK_FOCUSABLE|LV_OBJ_FLAG_SCROLLABLE);
@@ -5093,7 +3424,7 @@ void create_screen_ai_forecast() {
                 }
                 {
                     lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.obj20 = obj;
+                    objects.obj17 = obj;
                     lv_obj_set_pos(obj, 18, 234);
                     lv_obj_set_size(obj, 512, 1);
                     lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_CLICK_FOCUSABLE|LV_OBJ_FLAG_SCROLLABLE);
@@ -5108,7 +3439,7 @@ void create_screen_ai_forecast() {
                 }
                 {
                     lv_obj_t *obj = lv_obj_create(parent_obj);
-                    objects.obj21 = obj;
+                    objects.obj18 = obj;
                     lv_obj_set_pos(obj, 267, 40);
                     lv_obj_set_size(obj, 1, 195);
                     lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_CLICK_FOCUSABLE|LV_OBJ_FLAG_SCROLLABLE);
@@ -5123,7 +3454,7 @@ void create_screen_ai_forecast() {
                 }
                 {
                     lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.obj22 = obj;
+                    objects.obj19 = obj;
                     lv_obj_set_pos(obj, 272, 22);
                     lv_obj_set_size(obj, 60, LV_SIZE_CONTENT);
                     lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICK_FOCUSABLE|LV_OBJ_FLAG_SCROLLABLE);
@@ -5215,7 +3546,7 @@ void create_screen_ai_forecast() {
                 lv_obj_t *parent_obj = obj;
                 {
                     lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.obj23 = obj;
+                    objects.obj20 = obj;
                     lv_obj_set_pos(obj, 0, 11);
                     lv_obj_set_size(obj, 170, LV_SIZE_CONTENT);
                     lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICK_FOCUSABLE|LV_OBJ_FLAG_SCROLLABLE);
@@ -5251,36 +3582,36 @@ void delete_screen_ai_forecast() {
     lv_obj_delete(objects.ai_forecast);
     objects.ai_forecast = 0;
     objects.nav_bar_ai_forecast = 0;
+    objects.obj8 = 0;
+    objects.obj9 = 0;
+    objects.obj10 = 0;
     objects.obj11 = 0;
+    objects.ai_sessions_label = 0;
     objects.obj12 = 0;
     objects.obj13 = 0;
     objects.obj14 = 0;
-    objects.ai_sessions_label = 0;
+    objects.ai_battery_life_label = 0;
     objects.obj15 = 0;
     objects.obj16 = 0;
+    objects.battery_chart = 0;
     objects.obj17 = 0;
-    objects.ai_battery_life_label = 0;
     objects.obj18 = 0;
     objects.obj19 = 0;
-    objects.battery_chart = 0;
-    objects.obj20 = 0;
-    objects.obj21 = 0;
-    objects.obj22 = 0;
     objects.chart_time_label_1 = 0;
     objects.chart_time_label_2 = 0;
     objects.chart_now_label = 0;
     objects.chart_time_label_3 = 0;
     objects.chart_time_label_4 = 0;
     objects.forecast_learner_button = 0;
-    objects.obj23 = 0;
+    objects.obj20 = 0;
     objects.forecast_avatar_cover = 0;
-    deletePageFlowState(10);
+    deletePageFlowState(9);
 }
 
 void tick_screen_ai_forecast() {
-    void *flowState = getFlowState(0, 10);
+    void *flowState = getFlowState(0, 9);
     (void)flowState;
-    tick_user_widget_nav_bar(getFlowState(flowState, 0), 236);
+    tick_user_widget_nav_bar(getFlowState(flowState, 0), 203);
     {
         const char *new_val = evalTextProperty(flowState, 6, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.ai_sessions_label);
@@ -5328,7 +3659,7 @@ void tick_screen_ai_forecast() {
 }
 
 void create_screen_tutorial_add_user() {
-    void *flowState = getFlowState(0, 11);
+    void *flowState = getFlowState(0, 10);
     (void)flowState;
     lv_obj_t *obj = lv_obj_create(0);
     objects.tutorial_add_user = obj;
@@ -5498,16 +3829,16 @@ void delete_screen_tutorial_add_user() {
     objects.tutorial_add_user_next = 0;
     objects.tutorial_add_user_next_icon = 0;
     objects.tutorial_add_user_next_label = 0;
-    deletePageFlowState(11);
+    deletePageFlowState(10);
 }
 
 void tick_screen_tutorial_add_user() {
-    void *flowState = getFlowState(0, 11);
+    void *flowState = getFlowState(0, 10);
     (void)flowState;
 }
 
 void create_screen_tutorial_energy_overview() {
-    void *flowState = getFlowState(0, 12);
+    void *flowState = getFlowState(0, 11);
     (void)flowState;
     lv_obj_t *obj = lv_obj_create(0);
     objects.tutorial_energy_overview = obj;
@@ -5677,16 +4008,16 @@ void delete_screen_tutorial_energy_overview() {
     objects.tutorial_energy_overview_next = 0;
     objects.tutorial_energy_overview_next_icon = 0;
     objects.tutorial_energy_overview_next_label = 0;
-    deletePageFlowState(12);
+    deletePageFlowState(11);
 }
 
 void tick_screen_tutorial_energy_overview() {
-    void *flowState = getFlowState(0, 12);
+    void *flowState = getFlowState(0, 11);
     (void)flowState;
 }
 
 void create_screen_tutorial_shop() {
-    void *flowState = getFlowState(0, 13);
+    void *flowState = getFlowState(0, 12);
     (void)flowState;
     lv_obj_t *obj = lv_obj_create(0);
     objects.tutorial_shop = obj;
@@ -5844,16 +4175,16 @@ void delete_screen_tutorial_shop() {
     objects.tutorial_shop_next = 0;
     objects.tutorial_shop_next_icon = 0;
     objects.tutorial_shop_next_label = 0;
-    deletePageFlowState(13);
+    deletePageFlowState(12);
 }
 
 void tick_screen_tutorial_shop() {
-    void *flowState = getFlowState(0, 13);
+    void *flowState = getFlowState(0, 12);
     (void)flowState;
 }
 
 void create_screen_tutorial_level() {
-    void *flowState = getFlowState(0, 14);
+    void *flowState = getFlowState(0, 13);
     (void)flowState;
     lv_obj_t *obj = lv_obj_create(0);
     objects.tutorial_level = obj;
@@ -6023,16 +4354,16 @@ void delete_screen_tutorial_level() {
     objects.tutorial_level_next = 0;
     objects.tutorial_level_next_icon = 0;
     objects.tutorial_level_next_label = 0;
-    deletePageFlowState(14);
+    deletePageFlowState(13);
 }
 
 void tick_screen_tutorial_level() {
-    void *flowState = getFlowState(0, 14);
+    void *flowState = getFlowState(0, 13);
     (void)flowState;
 }
 
 void create_screen_avatar_shop_page() {
-    void *flowState = getFlowState(0, 15);
+    void *flowState = getFlowState(0, 14);
     (void)flowState;
     lv_obj_t *obj = lv_obj_create(0);
     objects.avatar_shop_page = obj;
@@ -6211,7 +4542,7 @@ void create_screen_avatar_shop_page() {
             lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            create_user_widget_nav_bar(obj, getFlowState(flowState, 17), 265);
+            create_user_widget_nav_bar(obj, getFlowState(flowState, 17), 232);
         }
         {
             lv_obj_t *obj = lv_obj_create(parent_obj);
@@ -6238,7 +4569,7 @@ void create_screen_avatar_shop_page() {
                     lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    create_user_widget_shop_item(obj, getFlowState(flowState, 19), 294);
+                    create_user_widget_shop_item(obj, getFlowState(flowState, 19), 261);
                 }
                 {
                     // avatar_shop_item_2
@@ -6252,7 +4583,7 @@ void create_screen_avatar_shop_page() {
                     lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    create_user_widget_shop_item(obj, getFlowState(flowState, 20), 298);
+                    create_user_widget_shop_item(obj, getFlowState(flowState, 20), 265);
                 }
                 {
                     // avatar_shop_item_3
@@ -6266,7 +4597,7 @@ void create_screen_avatar_shop_page() {
                     lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    create_user_widget_shop_item(obj, getFlowState(flowState, 21), 302);
+                    create_user_widget_shop_item(obj, getFlowState(flowState, 21), 269);
                 }
                 {
                     // avatar_shop_item_4
@@ -6280,7 +4611,7 @@ void create_screen_avatar_shop_page() {
                     lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    create_user_widget_shop_item(obj, getFlowState(flowState, 22), 306);
+                    create_user_widget_shop_item(obj, getFlowState(flowState, 22), 273);
                 }
                 {
                     // avatar_shop_item_5
@@ -6294,7 +4625,7 @@ void create_screen_avatar_shop_page() {
                     lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    create_user_widget_shop_item(obj, getFlowState(flowState, 23), 310);
+                    create_user_widget_shop_item(obj, getFlowState(flowState, 23), 277);
                 }
                 {
                     // avatar_shop_item_6
@@ -6308,7 +4639,7 @@ void create_screen_avatar_shop_page() {
                     lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    create_user_widget_shop_item(obj, getFlowState(flowState, 24), 314);
+                    create_user_widget_shop_item(obj, getFlowState(flowState, 24), 281);
                 }
                 {
                     // avatar_shop_item_7
@@ -6322,7 +4653,7 @@ void create_screen_avatar_shop_page() {
                     lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    create_user_widget_shop_item(obj, getFlowState(flowState, 25), 318);
+                    create_user_widget_shop_item(obj, getFlowState(flowState, 25), 285);
                 }
                 {
                     // avatar_shop_item_8
@@ -6336,7 +4667,7 @@ void create_screen_avatar_shop_page() {
                     lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    create_user_widget_shop_item(obj, getFlowState(flowState, 26), 322);
+                    create_user_widget_shop_item(obj, getFlowState(flowState, 26), 289);
                 }
                 {
                     // avatar_shop_item_9
@@ -6350,7 +4681,7 @@ void create_screen_avatar_shop_page() {
                     lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    create_user_widget_shop_item(obj, getFlowState(flowState, 27), 326);
+                    create_user_widget_shop_item(obj, getFlowState(flowState, 27), 293);
                 }
                 {
                     // avatar_shop_item_10
@@ -6364,7 +4695,7 @@ void create_screen_avatar_shop_page() {
                     lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    create_user_widget_shop_item(obj, getFlowState(flowState, 28), 330);
+                    create_user_widget_shop_item(obj, getFlowState(flowState, 28), 297);
                 }
                 {
                     // avatar_shop_item_11
@@ -6378,7 +4709,7 @@ void create_screen_avatar_shop_page() {
                     lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    create_user_widget_shop_item(obj, getFlowState(flowState, 29), 334);
+                    create_user_widget_shop_item(obj, getFlowState(flowState, 29), 301);
                 }
                 {
                     // avatar_shop_item_12
@@ -6392,7 +4723,7 @@ void create_screen_avatar_shop_page() {
                     lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    create_user_widget_shop_item(obj, getFlowState(flowState, 30), 338);
+                    create_user_widget_shop_item(obj, getFlowState(flowState, 30), 305);
                 }
             }
         }
@@ -6628,25 +4959,25 @@ void delete_screen_avatar_shop_page() {
     objects.avatar_close_button = 0;
     objects.avatar_overlay_balance = 0;
     objects.avatar_overlay_price = 0;
-    deletePageFlowState(15);
+    deletePageFlowState(14);
 }
 
 void tick_screen_avatar_shop_page() {
-    void *flowState = getFlowState(0, 15);
+    void *flowState = getFlowState(0, 14);
     (void)flowState;
-    tick_user_widget_nav_bar(getFlowState(flowState, 17), 265);
-    tick_user_widget_shop_item(getFlowState(flowState, 19), 294);
-    tick_user_widget_shop_item(getFlowState(flowState, 20), 298);
-    tick_user_widget_shop_item(getFlowState(flowState, 21), 302);
-    tick_user_widget_shop_item(getFlowState(flowState, 22), 306);
-    tick_user_widget_shop_item(getFlowState(flowState, 23), 310);
-    tick_user_widget_shop_item(getFlowState(flowState, 24), 314);
-    tick_user_widget_shop_item(getFlowState(flowState, 25), 318);
-    tick_user_widget_shop_item(getFlowState(flowState, 26), 322);
-    tick_user_widget_shop_item(getFlowState(flowState, 27), 326);
-    tick_user_widget_shop_item(getFlowState(flowState, 28), 330);
-    tick_user_widget_shop_item(getFlowState(flowState, 29), 334);
-    tick_user_widget_shop_item(getFlowState(flowState, 30), 338);
+    tick_user_widget_nav_bar(getFlowState(flowState, 17), 232);
+    tick_user_widget_shop_item(getFlowState(flowState, 19), 261);
+    tick_user_widget_shop_item(getFlowState(flowState, 20), 265);
+    tick_user_widget_shop_item(getFlowState(flowState, 21), 269);
+    tick_user_widget_shop_item(getFlowState(flowState, 22), 273);
+    tick_user_widget_shop_item(getFlowState(flowState, 23), 277);
+    tick_user_widget_shop_item(getFlowState(flowState, 24), 281);
+    tick_user_widget_shop_item(getFlowState(flowState, 25), 285);
+    tick_user_widget_shop_item(getFlowState(flowState, 26), 289);
+    tick_user_widget_shop_item(getFlowState(flowState, 27), 293);
+    tick_user_widget_shop_item(getFlowState(flowState, 28), 297);
+    tick_user_widget_shop_item(getFlowState(flowState, 29), 301);
+    tick_user_widget_shop_item(getFlowState(flowState, 30), 305);
     {
         bool new_val = evalBooleanProperty(flowState, 32, 3, "Failed to evaluate Hidden flag");
         bool cur_val = lv_obj_has_flag(objects.avatar_shop_overlay, LV_OBJ_FLAG_HIDDEN);
@@ -6681,7 +5012,7 @@ void tick_screen_avatar_shop_page() {
 }
 
 void create_screen_clear_sensors() {
-    void *flowState = getFlowState(0, 16);
+    void *flowState = getFlowState(0, 15);
     (void)flowState;
     lv_obj_t *obj = lv_obj_create(0);
     objects.clear_sensors = obj;
@@ -6937,7 +5268,7 @@ void create_screen_clear_sensors() {
             lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            create_user_widget_nav_bar(obj, getFlowState(flowState, 19), 342);
+            create_user_widget_nav_bar(obj, getFlowState(flowState, 19), 309);
         }
     }
     
@@ -6966,11 +5297,11 @@ void delete_screen_clear_sensors() {
     objects.clear_sensor_3_name = 0;
     objects.clear_sensors_status = 0;
     objects.nav_bar_clear_sensors = 0;
-    deletePageFlowState(16);
+    deletePageFlowState(15);
 }
 
 void tick_screen_clear_sensors() {
-    void *flowState = getFlowState(0, 16);
+    void *flowState = getFlowState(0, 15);
     (void)flowState;
     {
         bool new_val = evalBooleanProperty(flowState, 3, 3, "Failed to evaluate Hidden flag");
@@ -7098,7 +5429,7 @@ void tick_screen_clear_sensors() {
             tick_value_change_obj = NULL;
         }
     }
-    tick_user_widget_nav_bar(getFlowState(flowState, 19), 342);
+    tick_user_widget_nav_bar(getFlowState(flowState, 19), 309);
 }
 
 void create_user_widget_nav_bar(lv_obj_t *parent_obj, void *flowState, int startWidgetIndex) {
@@ -7922,7 +6253,6 @@ create_screen_func_t create_screen_funcs[] = {
     create_screen_user_creation,
     create_screen_chapters,
     create_screen_roadmap,
-    create_screen_level1,
     create_screen_level2,
     create_screen_testing_sensors,
     create_screen_profile_page,
@@ -7949,7 +6279,6 @@ delete_screen_func_t delete_screen_funcs[] = {
     delete_screen_user_creation,
     delete_screen_chapters,
     delete_screen_roadmap,
-    delete_screen_level1,
     delete_screen_level2,
     delete_screen_testing_sensors,
     delete_screen_profile_page,
@@ -7976,7 +6305,6 @@ tick_screen_func_t tick_screen_funcs[] = {
     tick_screen_user_creation,
     tick_screen_chapters,
     tick_screen_roadmap,
-    tick_screen_level1,
     tick_screen_level2,
     tick_screen_testing_sensors,
     tick_screen_profile_page,
@@ -7990,7 +6318,7 @@ tick_screen_func_t tick_screen_funcs[] = {
     tick_screen_clear_sensors,
 };
 void tick_screen(int screen_index) {
-    if (screen_index >= 0 && screen_index < 17) {
+    if (screen_index >= 0 && screen_index < 16) {
         tick_screen_funcs[screen_index]();
     }
 }
@@ -8111,7 +6439,6 @@ void create_screens() {
     create_screen_user_creation();
     create_screen_chapters();
     create_screen_roadmap();
-    create_screen_level1();
     create_screen_level2();
     create_screen_testing_sensors();
     create_screen_profile_page();

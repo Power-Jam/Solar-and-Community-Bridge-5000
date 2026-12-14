@@ -81,7 +81,6 @@ const Background backgrounds[] = {
     BUTTON_ICON(tutorial_level_next, next),
     NAV_BAR_IMAGES(chapters),
     NAV_BAR_IMAGES(roadmap),
-    NAV_BAR_IMAGES(level),
     NAV_BAR_IMAGES(profile),
     NAV_BAR_IMAGES(shop),
     NAV_BAR_IMAGES(avatar_shop),
@@ -109,7 +108,6 @@ const Background backgrounds[] = {
     USER_ROW_ARROW(10),
     USER_ROW_ARROW(11),
     USER_ROW_ARROW(12),
-#include "lesson1_backgrounds.inc"
 };
 
 // Loaded after the backgrounds, without a fixed widget.
@@ -130,7 +128,6 @@ const char *const preloaded[] = {
     FIGURE_AVATAR_FILES(5), FIGURE_AVATAR_FILES(6), FIGURE_AVATAR_FILES(7), FIGURE_AVATAR_FILES(8),
     FIGURE_AVATAR_FILES(9),
     "S:/assets/figure/shoes-default.lay", "S:/assets/figure/shoes-default-seated.lay",
-    "S:/assets/lesson1/keep-up.lay",
 };
 
 // +1 for the splash screen logo.

@@ -39,8 +39,6 @@ Indicator indicators[] = {
     {&objects.nav_bar_chapters__battery_button_no_coins},
     {&objects.nav_bar_roadmap__battery_button},
     {&objects.nav_bar_roadmap__battery_button_no_coins},
-    {&objects.nav_bar_level__battery_button},
-    {&objects.nav_bar_level__battery_button_no_coins},
     {&objects.nav_bar_profile__battery_button},
     {&objects.nav_bar_profile__battery_button_no_coins},
     {&objects.nav_bar_shop__battery_button},
