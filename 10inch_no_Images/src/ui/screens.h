@@ -16,18 +16,19 @@ enum ScreensEnum {
     SCREEN_ID_USER_CREATION = 3,
     SCREEN_ID_CHAPTERS = 4,
     SCREEN_ID_ROADMAP = 5,
-    SCREEN_ID_LEVEL2 = 6,
-    SCREEN_ID_TESTING_SENSORS = 7,
-    SCREEN_ID_PROFILE_PAGE = 8,
-    SCREEN_ID_SHOP_PAGE = 9,
-    SCREEN_ID_AI_FORECAST = 10,
-    SCREEN_ID_TUTORIAL_ADD_USER = 11,
-    SCREEN_ID_TUTORIAL_ENERGY_OVERVIEW = 12,
-    SCREEN_ID_TUTORIAL_SHOP = 13,
-    SCREEN_ID_TUTORIAL_LEVEL = 14,
-    SCREEN_ID_AVATAR_SHOP_PAGE = 15,
-    SCREEN_ID_CLEAR_SENSORS = 16,
-    _SCREEN_ID_LAST = 16
+    SCREEN_ID_LEVEL1 = 6,
+    SCREEN_ID_LEVEL2 = 7,
+    SCREEN_ID_TESTING_SENSORS = 8,
+    SCREEN_ID_PROFILE_PAGE = 9,
+    SCREEN_ID_SHOP_PAGE = 10,
+    SCREEN_ID_AI_FORECAST = 11,
+    SCREEN_ID_TUTORIAL_ADD_USER = 12,
+    SCREEN_ID_TUTORIAL_ENERGY_OVERVIEW = 13,
+    SCREEN_ID_TUTORIAL_SHOP = 14,
+    SCREEN_ID_TUTORIAL_LEVEL = 15,
+    SCREEN_ID_AVATAR_SHOP_PAGE = 16,
+    SCREEN_ID_CLEAR_SENSORS = 17,
+    _SCREEN_ID_LAST = 17
 };
 
 typedef struct _objects_t {
@@ -36,6 +37,7 @@ typedef struct _objects_t {
     lv_obj_t *user_creation;
     lv_obj_t *chapters;
     lv_obj_t *roadmap;
+    lv_obj_t *level1;
     lv_obj_t *level2;
     lv_obj_t *testing_sensors;
     lv_obj_t *profile_page;
@@ -169,6 +171,38 @@ typedef struct _objects_t {
     lv_obj_t *level_point_8__level_done_image;
     lv_obj_t *level_point_8__level_ongoing;
     lv_obj_t *level_point_8__level_ongoing_image;
+    lv_obj_t *level1_next;
+    lv_obj_t *level1_next__lvl1_complete_level_button;
+    lv_obj_t *level1_next__obj3;
+    lv_obj_t *nav_bar_level;
+    lv_obj_t *nav_bar_level__obj0;
+    lv_obj_t *nav_bar_level__title;
+    lv_obj_t *nav_bar_level__back_pill;
+    lv_obj_t *nav_bar_level__back_icon;
+    lv_obj_t *nav_bar_level__back_label;
+    lv_obj_t *nav_bar_level__user_selection_pill;
+    lv_obj_t *nav_bar_level__user_selection_icon;
+    lv_obj_t *nav_bar_level__user_selection_label;
+    lv_obj_t *nav_bar_level__battery_image;
+    lv_obj_t *nav_bar_level__help_pill;
+    lv_obj_t *nav_bar_level__help_icon;
+    lv_obj_t *nav_bar_level__help_label;
+    lv_obj_t *nav_bar_level__coins_image;
+    lv_obj_t *nav_bar_level__battery_image_no_coins;
+    lv_obj_t *nav_bar_level__help_pill_no_coins;
+    lv_obj_t *nav_bar_level__help_icon_no_coins;
+    lv_obj_t *nav_bar_level__help_label_no_coins;
+    lv_obj_t *nav_bar_level__back_button;
+    lv_obj_t *nav_bar_level__battery_button;
+    lv_obj_t *nav_bar_level__help_button;
+    lv_obj_t *nav_bar_level__avatar_button;
+    lv_obj_t *nav_bar_level__avatar_image;
+    lv_obj_t *nav_bar_level__coins_button;
+    lv_obj_t *nav_bar_level__obj1;
+    lv_obj_t *nav_bar_level__battery_button_no_coins;
+    lv_obj_t *nav_bar_level__help_button_no_coins;
+    lv_obj_t *nav_bar_level__avatar_button_no_coins;
+    lv_obj_t *nav_bar_level__avatar_image_no_coins;
     lv_obj_t *obj0;
     lv_obj_t *obj0__lvl1_complete_level_button;
     lv_obj_t *obj0__obj3;
@@ -491,6 +525,116 @@ typedef struct _objects_t {
     lv_obj_t *level_label_6;
     lv_obj_t *level_label_7;
     lv_obj_t *level_label_8;
+    lv_obj_t *obj8;
+    lv_obj_t *obj9;
+    lv_obj_t *lesson_step_0;
+    lv_obj_t *lesson_step_0_card_0;
+    lv_obj_t *lesson_step_0_pic_0;
+    lv_obj_t *lesson_step_0_pic_1;
+    lv_obj_t *lesson_step_clear;
+    lv_obj_t *lesson_step_clear_card_0;
+    lv_obj_t *lesson_step_clear_text;
+    lv_obj_t *lesson_clear_reader_1;
+    lv_obj_t *lesson_clear_reader_2;
+    lv_obj_t *lesson_clear_reader_3;
+    lv_obj_t *lesson_step_1;
+    lv_obj_t *lesson_step_1_card_0;
+    lv_obj_t *lesson_step_1_pic_0;
+    lv_obj_t *lesson_step_1_pic_1;
+    lv_obj_t *lesson_step_1_pic_2;
+    lv_obj_t *lesson_step_1_pic_3;
+    lv_obj_t *lesson_step_1_pic_4;
+    lv_obj_t *lesson_step_1_pic_5;
+    lv_obj_t *lesson_q1_house;
+    lv_obj_t *lesson_q1_lamp;
+    lv_obj_t *lesson_q1_sun;
+    lv_obj_t *lesson_step_2;
+    lv_obj_t *lesson_step_2_card_0;
+    lv_obj_t *lesson_step_2_pic_0;
+    lv_obj_t *lesson_step_2_pic_1;
+    lv_obj_t *lesson_step_2_pic_2;
+    lv_obj_t *lesson_step_2_pic_3;
+    lv_obj_t *lesson_step_2_pic_4;
+    lv_obj_t *lesson_step_3;
+    lv_obj_t *lesson_step_3_card_0;
+    lv_obj_t *lesson_step_3_pic_0;
+    lv_obj_t *lesson_step_3_pic_1;
+    lv_obj_t *lesson_step_4;
+    lv_obj_t *lesson_step_4_card_0;
+    lv_obj_t *lesson_step_4_pic_0;
+    lv_obj_t *lesson_step_4_pic_1;
+    lv_obj_t *lesson_step_5;
+    lv_obj_t *lesson_step_5_card_0;
+    lv_obj_t *lesson_step_5_pic_0;
+    lv_obj_t *lesson_step_5_pic_1;
+    lv_obj_t *lesson_step_6;
+    lv_obj_t *lesson_step_6_card_0;
+    lv_obj_t *lesson_step_6_pic_0;
+    lv_obj_t *lesson_step_6_pic_1;
+    lv_obj_t *lesson_step_6_pic_2;
+    lv_obj_t *lesson_step_6_pic_3;
+    lv_obj_t *lesson_step_6_pic_4;
+    lv_obj_t *lesson_step_6_pic_5;
+    lv_obj_t *lesson_q2_house;
+    lv_obj_t *lesson_q2_battery;
+    lv_obj_t *lesson_q2_lamp;
+    lv_obj_t *lesson_step_7;
+    lv_obj_t *lesson_step_7_card_0;
+    lv_obj_t *lesson_step_7_pic_0;
+    lv_obj_t *lesson_step_7_pic_1;
+    lv_obj_t *lesson_step_7_pic_2;
+    lv_obj_t *lesson_step_7_pic_3;
+    lv_obj_t *lesson_step_7_pic_4;
+    lv_obj_t *lesson_branch_1_0;
+    lv_obj_t *lesson_branch_1_0_card_0;
+    lv_obj_t *lesson_branch_1_0_pic_0;
+    lv_obj_t *lesson_branch_1_0_pic_1;
+    lv_obj_t *lesson_branch_1_1;
+    lv_obj_t *lesson_branch_1_1_card_0;
+    lv_obj_t *lesson_branch_1_1_pic_0;
+    lv_obj_t *lesson_branch_1_1_pic_1;
+    lv_obj_t *lesson_branch_1_2;
+    lv_obj_t *lesson_branch_1_2_card_0;
+    lv_obj_t *lesson_branch_1_2_pic_0;
+    lv_obj_t *lesson_branch_1_2_pic_1;
+    lv_obj_t *lesson_branch_1_3;
+    lv_obj_t *lesson_branch_1_3_card_0;
+    lv_obj_t *lesson_branch_1_3_pic_0;
+    lv_obj_t *lesson_branch_1_3_pic_1;
+    lv_obj_t *lesson_branch_2_0;
+    lv_obj_t *lesson_branch_2_0_card_0;
+    lv_obj_t *lesson_branch_2_0_pic_0;
+    lv_obj_t *lesson_branch_2_0_pic_1;
+    lv_obj_t *lesson_branch_2_1;
+    lv_obj_t *lesson_branch_2_1_card_0;
+    lv_obj_t *lesson_branch_2_1_pic_0;
+    lv_obj_t *lesson_branch_2_1_pic_1;
+    lv_obj_t *lesson_branch_2_2;
+    lv_obj_t *lesson_branch_2_2_card_0;
+    lv_obj_t *lesson_branch_2_2_pic_0;
+    lv_obj_t *lesson_branch_2_2_pic_1;
+    lv_obj_t *lesson_branch_2_3;
+    lv_obj_t *lesson_branch_2_3_card_0;
+    lv_obj_t *lesson_branch_2_3_pic_0;
+    lv_obj_t *lesson_branch_2_3_pic_1;
+    lv_obj_t *lesson_branch_3_0;
+    lv_obj_t *lesson_branch_3_0_card_0;
+    lv_obj_t *lesson_branch_3_0_pic_0;
+    lv_obj_t *lesson_branch_3_0_pic_1;
+    lv_obj_t *lesson_branch_3_1;
+    lv_obj_t *lesson_branch_3_1_card_0;
+    lv_obj_t *lesson_branch_3_1_pic_0;
+    lv_obj_t *lesson_branch_3_1_pic_1;
+    lv_obj_t *lesson_branch_3_2;
+    lv_obj_t *lesson_branch_3_2_card_0;
+    lv_obj_t *lesson_branch_3_2_pic_0;
+    lv_obj_t *lesson_branch_3_2_pic_1;
+    lv_obj_t *lesson_branch_3_3;
+    lv_obj_t *lesson_branch_3_3_card_0;
+    lv_obj_t *lesson_branch_3_3_pic_0;
+    lv_obj_t *lesson_branch_3_3_pic_1;
+    lv_obj_t *lesson_keep_up;
+    lv_obj_t *obj10;
     lv_obj_t *profile_background;
     lv_obj_t *profile_avatar_title;
     lv_obj_t *profile_history_title;
@@ -539,28 +683,28 @@ typedef struct _objects_t {
     lv_obj_t *product_price_title;
     lv_obj_t *overlay_item;
     lv_obj_t *close_button;
-    lv_obj_t *obj8;
-    lv_obj_t *obj9;
-    lv_obj_t *obj10;
     lv_obj_t *obj11;
-    lv_obj_t *ai_sessions_label;
     lv_obj_t *obj12;
     lv_obj_t *obj13;
     lv_obj_t *obj14;
-    lv_obj_t *ai_battery_life_label;
+    lv_obj_t *ai_sessions_label;
     lv_obj_t *obj15;
     lv_obj_t *obj16;
-    lv_obj_t *battery_chart;
     lv_obj_t *obj17;
+    lv_obj_t *ai_battery_life_label;
     lv_obj_t *obj18;
     lv_obj_t *obj19;
+    lv_obj_t *battery_chart;
+    lv_obj_t *obj20;
+    lv_obj_t *obj21;
+    lv_obj_t *obj22;
     lv_obj_t *chart_time_label_1;
     lv_obj_t *chart_time_label_2;
     lv_obj_t *chart_now_label;
     lv_obj_t *chart_time_label_3;
     lv_obj_t *chart_time_label_4;
     lv_obj_t *forecast_learner_button;
-    lv_obj_t *obj20;
+    lv_obj_t *obj23;
     lv_obj_t *forecast_avatar_cover;
     lv_obj_t *tutorial_add_user_card;
     lv_obj_t *tutorial_add_user_frame;
@@ -678,6 +822,10 @@ void tick_screen_chapters();
 void create_screen_roadmap();
 void delete_screen_roadmap();
 void tick_screen_roadmap();
+
+void create_screen_level1();
+void delete_screen_level1();
+void tick_screen_level1();
 
 void create_screen_level2();
 void delete_screen_level2();
