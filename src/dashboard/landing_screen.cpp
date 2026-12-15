@@ -692,7 +692,7 @@ extern "C" void landing_screen_init()
     lv_obj_set_style_text_color(downlink_status_label, Muted, LV_PART_MAIN);
     lv_label_set_text(downlink_status_label, downlink_status);
 
-    // The send buttons, two by two under a small title, as wide together as "Mijn schermen".
+    // The send buttons, two by two under a small title, as wide together as "My screens".
     // Darker than the card with a thin accent edge, so they stand out from it; green when pressed.
     add_label(status, 16, 162, "SEND VIA LORA", Muted);
     const char *uplink_labels[] = {LV_SYMBOL_UPLOAD "  Temp", LV_SYMBOL_UPLOAD "  Energy",
@@ -713,7 +713,7 @@ extern "C" void landing_screen_init()
                                 static_cast<intptr_t>(uplinks[i])));
     }
 
-    lv_obj_t *button = create_button(status, 16, 270, 256, 44, "Mijn schermen", true);
+    lv_obj_t *button = create_button(status, 16, 270, 256, 44, "My screens", true);
     lv_obj_add_event_cb(button, open_existing_screens, LV_EVENT_CLICKED, nullptr);
 
     lora_screen_create(landing_screen);
