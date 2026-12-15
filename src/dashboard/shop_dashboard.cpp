@@ -460,13 +460,9 @@ void show_server()
     show_header(ServerColumns, 2);
     ApiSettings settings{};
     api_settings(&settings);
-    char stars[ApiPasswordSize];
-    const size_t length = strlen(settings.password);
-    memset(stars, '*', length);
-    stars[length] = '\0';
     const char *const names[] = {"Server address", "Email", "Password", "Connection"};
     const char *const values[] = {settings.url, settings.email[0] ? settings.email : "-",
-                                  length ? stars : "-", ""};
+                                  api_has_password() ? "Saved" : "-", ""};
     for (size_t i = 0; i < 4; ++i) {
         lv_obj_t *row = add_row(i);
         add_cell(row, 12, 200, names[i], false, Muted);
@@ -1185,6 +1181,17 @@ void on_server_save(lv_event_t *)
         lv_label_set_text(form_feedback, "Fill in the email address of the login (the @ is under the 1# key).");
         return;
     }
+    // An empty password keeps the saved one, but only for the same server and login: the saved
+    // password is never sent to an address or account it was not typed for.
+    if (!settings.password[0]) {
+        ApiSettings current{};
+        api_settings(&current);
+        if (!api_has_password() || strcmp(current.url, settings.url) != 0 ||
+            strcmp(current.email, settings.email) != 0) {
+            lv_label_set_text(form_feedback, "Type the password (needed for a new address or email).");
+            return;
+        }
+    }
     if (!api_save_and_test(settings)) {
         lv_label_set_text(form_feedback, "Unable to start the connection test.");
         return;
@@ -1209,8 +1216,12 @@ void on_server_edit(lv_event_t *)
     server_url = add_field(40, 84, 560, "Server address", settings.url, false, ApiUrlSize - 1);
     server_email = add_field(620, 84, 364, "Email", settings.email, false, ApiEmailSize - 1);
     lv_textarea_set_placeholder_text(server_email, "name@example.com");
-    server_password = add_field(40, 180, 560, "Password", settings.password, false, ApiPasswordSize - 1);
+    // Never filled in: the saved password does not go back to the screen.
+    server_password = add_field(40, 180, 560, "Password", "", false, ApiPasswordSize - 1);
     lv_textarea_set_password_mode(server_password, true);
+    if (api_has_password()) {
+        lv_textarea_set_placeholder_text(server_password, "Saved: leave empty to keep it");
+    }
     lv_obj_add_state(server_url, LV_STATE_FOCUSED);
     lv_keyboard_set_textarea(keyboard, server_url);
 }

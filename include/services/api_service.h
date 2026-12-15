@@ -77,9 +77,12 @@ struct ApiData {
 
 /** Load the saved settings and start the task. Once WiFi is up it tests the saved connection. */
 void api_init();
-/** The saved settings (the password included, for the form). */
+/** The saved address and email. The password is left empty: it never goes back to the screen. */
 void api_settings(ApiSettings *settings);
-/** Save new settings, test them and load the data. False if they could not be queued. */
+/** Whether a password is saved. */
+bool api_has_password();
+/** Save new settings, test them and load the data. An empty password keeps the saved one. False if
+ * they could not be queued. */
 bool api_save_and_test(const ApiSettings &settings);
 /** Test the saved settings again. */
 bool api_test();
