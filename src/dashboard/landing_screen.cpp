@@ -19,6 +19,7 @@
 #include "users_service.h"
 #include "memory_stats.h"
 #include "shop_dashboard.h"
+#include "pin_service.h"
 
 #include <cstring>
 #include <cstdlib>
@@ -197,7 +198,8 @@ void lora_page_event(lv_event_t *)
 
 // The dashboards are reached from the app screens: a Dashboard button on the learner's profile
 // opens the device dashboard (sensors, WiFi, LoRa), and a Dashboard button on the shop page opens
-// the shop dashboard (item prices). Without developer mode both ask for DASHBOARD_PIN first and
+// the shop dashboard (item prices). Without developer mode both ask for the dashboard PIN first
+// (pin_service.h; the first time it is chosen here) and
 // are only there while the selected learner is an admin; in developer mode they are always there
 // and open straight away.
 namespace
@@ -213,16 +215,48 @@ const char *const PinKeys[] = {"1", "2", "3", "\n",
 
 enum class PinTarget : uintptr_t { Device, Shop };
 
+// Enter: to open a dashboard. ChangeOld: the current PIN, before choosing a new one. Choose and
+// Confirm: a new PIN, typed twice (the first time, or after Change PIN).
+enum class PinStep { Enter, ChangeOld, Choose, Confirm };
+
 lv_obj_t *dashboard_buttons[2];
 PinTarget pin_target = PinTarget::Device;
+PinStep pin_step = PinStep::Enter;
+bool pin_changing = false;  // Change PIN: back to Enter once saved, instead of opening a dashboard
+char pin_first[PinMaxLength + 1];
 lv_obj_t *pin_overlay;
+lv_obj_t *pin_title;
 lv_obj_t *pin_field;
 lv_obj_t *pin_feedback;
+lv_obj_t *pin_cancel;
+lv_obj_t *pin_change;
+
+void show_pin_step(PinStep step)
+{
+    pin_step = step;
+    lv_textarea_set_text(pin_field, "");
+    lv_textarea_set_placeholder_text(pin_field, step == PinStep::Choose ? "4 to 8 digits" : "");
+    const char *const titles[] = {"Enter PIN", "Enter the current PIN", "Choose a new PIN", "New PIN again"};
+    lv_label_set_text(pin_title, titles[static_cast<int>(step)]);
+    // Change PIN only next to Cancel while entering the PIN; otherwise Cancel takes the whole row.
+    const bool change = step == PinStep::Enter;
+    if (change) {
+        lv_obj_remove_flag(pin_change, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_width(pin_cancel, 146);
+        lv_obj_align(pin_cancel, LV_ALIGN_BOTTOM_LEFT, 40, -18);
+    } else {
+        lv_obj_add_flag(pin_change, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_width(pin_cancel, 300);
+        lv_obj_align(pin_cancel, LV_ALIGN_BOTTOM_MID, 0, -18);
+    }
+}
 
 void close_pin_dialog()
 {
     lv_textarea_set_text(pin_field, "");
     lv_label_set_text(pin_feedback, "");
+    memset(pin_first, 0, sizeof(pin_first));
+    pin_changing = false;
     lv_obj_add_flag(pin_overlay, LV_OBJ_FLAG_HIDDEN);
 }
 
@@ -236,15 +270,70 @@ void open_dashboard(PinTarget target)
     }
 }
 
-void check_pin()
+// Shows why a try was refused: a wait after too many wrong ones, or just wrong.
+void show_wrong_pin()
 {
-    if (std::strcmp(lv_textarea_get_text(pin_field), DASHBOARD_PIN) == 0) {
-        close_pin_dialog();
-        open_dashboard(pin_target);
+    lv_textarea_set_text(pin_field, "");
+    const uint32_t wait = pin_wait_seconds();
+    if (wait > 0) {
+        lv_label_set_text_fmt(pin_feedback, "Too many wrong tries: wait %lu s", static_cast<unsigned long>(wait));
     } else {
-        lv_textarea_set_text(pin_field, "");
         lv_label_set_text(pin_feedback, "Wrong PIN, try again");
     }
+}
+
+void check_pin()
+{
+    const char *typed = lv_textarea_get_text(pin_field);
+    switch (pin_step) {
+    case PinStep::Enter:
+    case PinStep::ChangeOld:
+        if (!pin_check(typed)) {
+            show_wrong_pin();
+        } else if (pin_step == PinStep::ChangeOld) {
+            lv_label_set_text(pin_feedback, "");
+            show_pin_step(PinStep::Choose);
+        } else {
+            close_pin_dialog();
+            open_dashboard(pin_target);
+        }
+        break;
+    case PinStep::Choose:
+        if (strlen(typed) < PinMinLength) {
+            lv_label_set_text(pin_feedback, "Use 4 to 8 digits");
+            lv_textarea_set_text(pin_field, "");
+        } else {
+            strlcpy(pin_first, typed, sizeof(pin_first));
+            lv_label_set_text(pin_feedback, "");
+            show_pin_step(PinStep::Confirm);
+        }
+        break;
+    case PinStep::Confirm:
+        if (std::strcmp(typed, pin_first) != 0) {
+            memset(pin_first, 0, sizeof(pin_first));
+            show_pin_step(PinStep::Choose);
+            lv_label_set_text(pin_feedback, "The two PINs differ, try again");
+        } else if (!pin_set(typed)) {
+            show_pin_step(PinStep::Choose);
+            lv_label_set_text(pin_feedback, "Saving the PIN failed");
+        } else if (pin_changing) {
+            memset(pin_first, 0, sizeof(pin_first));
+            pin_changing = false;
+            show_pin_step(PinStep::Enter);
+            lv_label_set_text(pin_feedback, "New PIN saved");
+        } else {
+            close_pin_dialog();
+            open_dashboard(pin_target);
+        }
+        break;
+    }
+}
+
+void change_pin_event(lv_event_t *)
+{
+    pin_changing = true;
+    lv_label_set_text(pin_feedback, "");
+    show_pin_step(PinStep::ChangeOld);
 }
 
 void pin_key_event(lv_event_t *event)
@@ -271,6 +360,8 @@ void open_pin_dialog(lv_event_t *event)
 #if DEVELOPER_MODE
     open_dashboard(pin_target); // no PIN in developer mode
 #else
+    // No PIN yet: the first admin chooses one, then the dashboard opens.
+    show_pin_step(pin_is_set() ? PinStep::Enter : PinStep::Choose);
     lv_obj_remove_flag(pin_overlay, LV_OBJ_FLAG_HIDDEN);
     lv_obj_move_foreground(pin_overlay);
 #endif
@@ -356,18 +447,18 @@ void create_dashboard_access()
     lv_obj_set_style_radius(card, 16, LV_PART_MAIN);
     lv_obj_set_style_pad_all(card, 0, LV_PART_MAIN);
 
-    lv_obj_t *title = lv_label_create(card);
-    lv_label_set_text(title, "Enter PIN");
-    lv_obj_set_style_text_color(title, HomeText, LV_PART_MAIN);
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_24, LV_PART_MAIN);
-    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 18);
+    pin_title = lv_label_create(card);
+    lv_label_set_text(pin_title, "Enter PIN");
+    lv_obj_set_style_text_color(pin_title, HomeText, LV_PART_MAIN);
+    lv_obj_set_style_text_font(pin_title, &lv_font_montserrat_24, LV_PART_MAIN);
+    lv_obj_align(pin_title, LV_ALIGN_TOP_MID, 0, 18);
 
     pin_field = lv_textarea_create(card);
     lv_obj_set_size(pin_field, 300, LV_SIZE_CONTENT);
     lv_obj_align(pin_field, LV_ALIGN_TOP_MID, 0, 58);
     lv_textarea_set_one_line(pin_field, true);
     lv_textarea_set_password_mode(pin_field, true);
-    lv_textarea_set_max_length(pin_field, 8);
+    lv_textarea_set_max_length(pin_field, PinMaxLength);
     lv_textarea_set_accepted_chars(pin_field, "0123456789");
     lv_obj_set_style_text_font(pin_field, &lv_font_montserrat_24, LV_PART_MAIN);
     lv_obj_set_style_text_align(pin_field, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
@@ -388,18 +479,25 @@ void create_dashboard_access()
     lv_obj_set_style_text_color(keypad, HomeText, LV_PART_ITEMS);
     lv_obj_add_event_cb(keypad, pin_key_event, LV_EVENT_VALUE_CHANGED, nullptr);
 
-    lv_obj_t *cancel = lv_button_create(card);
-    lv_obj_set_size(cancel, 300, 48);
-    lv_obj_align(cancel, LV_ALIGN_BOTTOM_MID, 0, -18);
-    lv_obj_set_style_radius(cancel, 12, LV_PART_MAIN);
-    lv_obj_set_style_shadow_width(cancel, 0, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(cancel, HomeGreen, LV_PART_MAIN);
-    lv_obj_t *cancel_label = lv_label_create(cancel);
-    lv_label_set_text(cancel_label, "Cancel");
-    lv_obj_set_style_text_color(cancel_label, HomeCream, LV_PART_MAIN);
-    lv_obj_set_style_text_font(cancel_label, &lv_font_montserrat_20, LV_PART_MAIN);
-    lv_obj_center(cancel_label);
-    lv_obj_add_event_cb(cancel, cancel_pin_dialog, LV_EVENT_CLICKED, nullptr);
+    // Cancel and Change PIN side by side; show_pin_step() widens Cancel when Change PIN is hidden.
+    lv_obj_t **const card_buttons[] = {&pin_cancel, &pin_change};
+    const char *const card_texts[] = {"Cancel", "Change PIN"};
+    const lv_event_cb_t card_events[] = {cancel_pin_dialog, change_pin_event};
+    for (size_t i = 0; i < 2; ++i) {
+        lv_obj_t *button = lv_button_create(card);
+        lv_obj_set_size(button, 146, 48);
+        lv_obj_align(button, i == 0 ? LV_ALIGN_BOTTOM_LEFT : LV_ALIGN_BOTTOM_RIGHT, i == 0 ? 40 : -40, -18);
+        lv_obj_set_style_radius(button, 12, LV_PART_MAIN);
+        lv_obj_set_style_shadow_width(button, 0, LV_PART_MAIN);
+        lv_obj_set_style_bg_color(button, HomeGreen, LV_PART_MAIN);
+        lv_obj_t *label = lv_label_create(button);
+        lv_label_set_text(label, card_texts[i]);
+        lv_obj_set_style_text_color(label, HomeCream, LV_PART_MAIN);
+        lv_obj_set_style_text_font(label, &lv_font_montserrat_20, LV_PART_MAIN);
+        lv_obj_center(label);
+        lv_obj_add_event_cb(button, card_events[i], LV_EVENT_CLICKED, nullptr);
+        *card_buttons[i] = button;
+    }
 
     lv_obj_add_flag(pin_overlay, LV_OBJ_FLAG_HIDDEN);
     // Coming back to either page never shows a half-typed PIN.

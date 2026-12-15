@@ -6,3 +6,6 @@
 
 # Local helper scripts and their source files; not shared
 tools/
+
+# LoRaWAN keys (see .env.example)
+.env
