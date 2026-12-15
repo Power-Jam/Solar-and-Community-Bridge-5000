@@ -7,6 +7,7 @@ All pin numbers and hardware settings live in [include/board_config.h](../includ
 - [Connected parts](#connected-parts)
 - [Full pin map](#full-pin-map)
 - [Buses](#buses)
+- [Wiring diagrams](#wiring-diagrams)
 - [Power system and measurement](#power-system-and-measurement)
 - [Battery percentage](#battery-percentage)
 - [LoRa radio and legal limits](#lora-radio-and-legal-limits)
@@ -81,7 +82,9 @@ flowchart LR
 | **GPS module** (NMEA) | Position and time | UART1, RX only, 9600 baud | [src/services/gps_service.cpp](../src/services/gps_service.cpp) |
 | **Core1262** (SX1262) LoRa module | LoRaWAN uplinks to ChirpStack, EU868 | SPI (HSPI), its own bus | [src/services/lora_service.cpp](../src/services/lora_service.cpp) |
 | **I2S amplifier** + speaker | Audio (present, not used yet) | I2S | [src/services/audio_service.cpp](../src/services/audio_service.cpp) |
-| **Waveshare Solar Power Manager (D)** | Charges the battery from the panel (to 4.2 V) and powers the system | – | – |
+| **Solar panel** 12 V, 20 W | Energy source | – | – |
+| **Waveshare Solar Power Manager (D)**, Rev 2.0 | Charges the battery from the panel (to 4.2 V) and powers the system. Solar input 6–24 V, output 5 V / 3 A | – | – |
+| **Latching push switch** S1 (SPST, push on / push off) | Main power switch in the 5 V line to the board | – | – |
 | **LiPo pouch cell** 3.7 V, 10 500 mAh (type 1060110) | Energy storage | – | – |
 
 ### RFID game pieces
@@ -152,13 +155,126 @@ The RFID readers have no reset pin (`RFID_RST_PIN = 0xFF`).
 
 The LoRa radio has **its own SPI bus** on purpose. The RFID readers are polled from `loop()` on the global SPI bus all the time, and sharing it with the radio's timing-critical transfers would cause conflicts.
 
+## Wiring diagrams
+
+There are two drawings:
+
+- The electrical drawing by Levi de Pruyssenaere de la Woestijne and Luuk Steusfij: **[electrical-scheme.pdf](images/electrical-scheme.pdf)** (A4, 2 pages, drawn in draw.io): the power circuit and the RFID board. Both pages are below as pictures.
+- A picture of the CrowPanel with the GPS, INA226 and LoRa module wired to its connectors: [module wiring on the CrowPanel](#module-wiring-on-the-crowpanel).
+
+### Page 1: power circuit
+
+![Electrical power circuit: solar panel, INA226, Solar Power Manager, battery, INA260 and the power switch](images/electrical-scheme-power.png)
+
+| From | To | Notes |
+|---|---|---|
+| Solar panel − (SP1:1) | Power manager SOLAR IN − | |
+| Solar panel + (SP1:2) | INA226 screw terminal **IN+** | The INA226 sits in the **plus** line (high side) |
+| INA226 screw terminal **IN−** | Power manager SOLAR IN + | |
+| INA226 header IN− | INA226 header VBS | Bridged: the bus voltage is measured on the power manager side of the shunt |
+| Power manager Bat+ | INA260 screw terminal **Vin+** | |
+| INA260 screw terminal **Vin−** | Battery + (BAT1:1) | |
+| Battery − (BAT1:2) | Power manager Bat− | |
+| Power manager 5 V OUT | Switch S1 pin 1; S1 pin 2 → 5 V to the board | S1 switches only the plus line |
+| Power manager GND | 0 V to the board | |
+
+The I2C wires of the sensors go to two connectors, **PS1** and **PS2**, and from there to the shared I2C bus of the board (SDA GPIO 45, SCL GPIO 46, see [Full pin map](#full-pin-map)):
+
+| Connector pin | Signal | Sensor |
+|---|---|---|
+| PS1-5 | SDA | INA260 (battery) |
+| PS1-6 | SCL | INA260 |
+| PS1-7 | GND | INA260 |
+| PS1-8 | Vcc | INA260 |
+| PS2-3 | SCL | INA226 (solar) |
+| PS2-4 | SDA | INA226 |
+| PS2-5 | GND | INA226 |
+| PS2-6 | VCC | INA226 |
+
+The ALE / Alert pins of both sensors are not connected; the firmware does not use them. Mind that **SDA and SCL are in a different order** on PS1 and PS2, and that the wire colours in the drawing differ between the two sensors.
+
+> **Check the INA260 direction.** In the drawing, **Vin+** is on the power manager side and **Vin−** on the battery side. The INA260 counts current from Vin+ to Vin− as positive, so this would make **charging positive**. The firmware expects the opposite: **positive = the battery supplies the system, negative = charging** (see [Power system and measurement](#power-system-and-measurement)). If the dashboard shows the battery discharging while the panel is charging it, swap the two wires on the INA260 screw terminals, or correct the drawing if the device is wired the other way.
+
+### Page 2: RFID connector board
+
+![RFID connector board: three RC522 readers on headers J1, J2 and J3](images/electrical-scheme-rfid.png)
+
+The three RC522 readers plug into the 8-pin headers **J1**, **J2** and **J3** on a piece of stripboard. From each header the wires `RFIDn-1` to `RFIDn-8` (n = reader 1, 2, 3) run to the board.
+
+| Header pin | Wire | RC522 pin | ESP32-P4 GPIO |
+|---|---|---|---|
+| 8 | RFIDn-8 | SDA (chip select) | Reader 1: **28**, reader 2: **10**, reader 3: **9** |
+| 7 | RFIDn-7 | SCK | 7 (shared) |
+| 6 | RFIDn-6 | MOSI | 6 (shared) |
+| 5 | RFIDn-5 | MISO | 8 (shared) |
+| 4 | – | IRQ | Not connected |
+| 3 | RFIDn-3 | GND | GND |
+| 2 | RFIDn-2 | RST | No GPIO: the firmware has no reset pin (`RFID_RST_PIN = 0xFF`). The RC522 is switched off while RST is low, so this wire must be held at **3.3 V**. |
+| 1 | RFIDn-1 | 3.3V | 3.3 V |
+
+J1 is reader 1 (**left** spot), J2 reader 2 (**middle**), J3 reader 3 (**right**). See [RFID game pieces](#rfid-game-pieces).
+
+### Module wiring on the CrowPanel
+
+![CrowPanel module wiring: GPS on UART1, INA226 on I2C1, LoRa module on the J7 expansion header](images/module-wiring.png)
+
+This picture shows where the GPS, the INA226 and the LoRa module connect to the CrowPanel's own connectors. The wires are drawn as connections, not as real cable routes, and a crossing is not a connection.
+
+| Board connector | Pin | GPIO | Goes to |
+|---|---|---|---|
+| **J2** (UART1, top left) | 1 RX | 48 | GPS **TXD** |
+| | 2 TX | 47 | Not used |
+| | 3 3V3 | – | Not used |
+| | 4 GND | – | GPS GND |
+| **J13** (I2C1, beside UART1) | 1 SCL | 46 | INA226 SCL |
+| | 2 SDA | 45 | INA226 SDA |
+| | 3 3V3 | – | INA226 VCC |
+| | 4 GND | – | INA226 GND |
+| **J7** (expansion header) | 1 3V3 | – | LoRa 3V3 |
+| | 2 5V | – | GPS VCC |
+| | 7 GND | – | LoRa GND (all GND pads) |
+| | 9 | 2 | LoRa CLK |
+| | 11 | 3 | LoRa MOSI |
+| | 13 | 4 | LoRa MISO |
+| | 15 | 5 | LoRa CS |
+| | 17 | 25 | LoRa RESET |
+| | 19 | 49 | LoRa BUSY |
+| | 20 | 50 | LoRa DIO1 (IRQ) |
+| | 18 | 51 | LoRa RXEN |
+| | 16 | 52 | LoRa TXEN |
+| | 14 | 53 | DS18B20 data (with a 4.7 kΩ pull-up to 3V3) |
+
+Notes:
+
+- **J7 pin numbering:** odd pins (3V3, GND, IO2–IO5, IO25, IO49) are in the row toward the board edge, even pins (5V, GND, IO50–IO54) in the row toward the PCB. The picture shows both rows as seen from the back.
+- **GPS on UART1, not UART3:** the UART3 input is level-shifted to 5 V, so the GPS uses J2. Only the GPS's TXD is used; RXD and PPS stay unconnected.
+- **INA226:** VBS is bridged to IN−, A0 and A1 go to GND (address 0x40). The ALE pin is not used.
+- **LoRa module (Waveshare Core1262-868M):** DIO2 stays unconnected. RadioLib switches RXEN and TXEN itself (receive: RXEN 1, TXEN 0; transmit: RXEN 0, TXEN 1). Connect the 868 MHz antenna with a short 50 Ω feed, and put a 100 nF and a 10 µF capacitor across 3V3 and GND close to the module.
+- **WiFi** is the CrowPanel's own ESP32-C6, not a module on the wireless extension port; that port is not used.
+- **Not in this picture:** the INA260 battery sensor (same I2C bus, address 0x41, through connector PS1 of the [power circuit](#page-1-power-circuit)), the [RFID readers](#page-2-rfid-connector-board) and the speaker.
+
+The picture was adjusted to match this project: the notes now give the values from `board_config.h` and point to this document.
+
+### Not in the drawing yet
+
+The PDF has two pages: the power circuit and the RFID board. The draw.io file inside it has a third page, **"02 - ESP"**, which was not exported to the PDF. The cross-references on page 1 (such as `PS1-5 / 2 - 1C`, "page 2, grid square 1C") most likely point to that page. The [module wiring picture](#module-wiring-on-the-crowpanel) covers most of it. Still not drawn anywhere:
+
+- Where PS1 (INA260) and the RFID wires (`RFIDn-1` to `RFIDn-8`) connect on the CrowPanel. The GPIOs are in the [Full pin map](#full-pin-map).
+- The I2S amplifier and speaker.
+
+On the RFID page the title block still says page **1 / 2**, and all three readers are labelled **U1**.
+
+**To change the drawing:** the PDF contains the draw.io source, so open `docs/images/electrical-scheme.pdf` directly in [draw.io](https://app.diagrams.net/) (File → Open). After editing, export it to PDF again with "Include a copy of my diagram" ticked, replace `docs/images/electrical-scheme.pdf`, and export both pages again as `electrical-scheme-power.png` and `electrical-scheme-rfid.png`.
+
 ## Power system and measurement
 
 ```
 Solar panel ──[INA226 0x40, 0.1 Ω shunt]──► Solar Power Manager (D) ◄──[INA260 0x41]── LiPo battery
-                                                   │
-                                                   ▼
-                                       CrowPanel + all modules
+ 12 V / 20 W                                        │ 5 V OUT
+                                                    ▼
+                                           [S1 power switch]
+                                                    ▼
+                                         CrowPanel + all modules
 ```
 
 - **Solar sensor (INA226):** between the solar panel and the power manager ("inverter module" in the code). It needs a calibration: `INA_SHUNT_OHMS = 0.1`, `INA_MAX_CURRENT_A = 0.8`. Default address 0x40 (A0 and A1 to GND).
