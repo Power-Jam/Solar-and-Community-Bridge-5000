@@ -14,6 +14,7 @@ How to work on this code: the conventions it follows, step-by-step recipes for c
 - [Git workflow](#git-workflow)
 - [Debugging tips](#debugging-tips)
 - [Known gaps and ideas](#known-gaps-and-ideas)
+- [Future work](#future-work)
 
 ---
 
@@ -215,9 +216,33 @@ The 12 items are fixed in [src/app/avatar_shop.cpp](../src/app/avatar_shop.cpp) 
 | Area | Gap |
 |---|---|
 | Lessons | Only Lesson 1 has logic; Level 2 is an empty screen; the other chapters have no lessons |
-| Energy overview | The chart values, "Sessions possible" and "Remaining battery life" come from the design, not from measurements. The battery gauge and solar readings could feed them. |
+| Energy overview | **Not yet connected to the AI dashboard.** The chart values, "Sessions possible" and "Remaining battery life" come from the EEZ design, not from real data. They should come from the AI dashboard as a **downlink over LoRa** (see [Future work](#future-work)). |
 | Learners | No way to delete or rename a learner, or to change admin rights, on the device; at most 12 |
 | Audio | Driver and playback path exist, but no screen plays a sound and there is no `/audio/demo.wav` in `sd/` |
 | Over-the-air updates | A second app partition (`app1`) exists, but there is no OTA code yet |
 | Security | WiFi and shop passwords are stored unencrypted in NVS (NVS encryption is off); the shop API uses plain HTTP with Basic auth. (The LoRaWAN keys are in `.env`, outside git; the dashboard PIN is hashed and has a lock-out.) |
 | Shop | Editing a product with a description over 511 characters shortens it on the server; product photos only refresh after a restart |
+
+---
+
+## Future work
+
+### Downlink from the AI dashboard for the energy overview
+
+The energy overview is not yet connected to the AI dashboard. The plan is that the AI dashboard sends its prediction to the device as a **LoRaWAN downlink**, so the screen shows real values instead of the values from the design.
+
+What exists now:
+
+- The device sends battery %, temperature, GPS and memory to ChirpStack as uplinks ([lorawan.md](lorawan.md#uplinks)). The AI dashboard can use these as its input.
+- Downlinks already arrive on the device, but it only shows them on the device dashboard and the LoRa page; it does nothing with them ([lorawan.md](lorawan.md#downlinks)).
+- The energy overview's time axis is live, but the chart line and the cards **Sessions possible** and **Remaining battery life** come from the EEZ design (flow variables `sessionsPossible` and `remainingBatteryLife`).
+
+What still has to be built:
+
+1. **Choose a payload format** for the prediction: for example a battery % for each hour ahead, the number of sessions possible and the remaining battery life. Keep it small: at SF7 in EU868 a downlink can carry roughly 220 bytes, and fewer bytes means less airtime.
+2. **AI dashboard:** send the prediction through ChirpStack as a downlink on its own FPort, using ChirpStack's API (queue a downlink for the device). Add a decoder for it in [chirpstack/payload_formatter.js](../chirpstack/payload_formatter.js) (`encodeDownlink`) if you want to queue it as JSON.
+3. **Device, `lora_service`:** recognise that FPort, check the length, and publish the decoded values in a thread-safe way, like the other mailboxes and snapshots ([architecture.md](architecture.md#how-tasks-talk-to-each-other)). Never touch LVGL from the LoRa task.
+4. **Device, `energy_overview`:** in the LVGL task, read the latest prediction and fill the chart and the two cards. Show something sensible when no prediction has arrived yet, or when it is old.
+5. **Timing:** the device is Class A, so a downlink only arrives right after one of its uplinks. With the automatic uplinks every `LORA_AUTO_MINUTES` minutes, a queued prediction reaches the device within one interval.
+6. **Docs:** describe the new FPort and payload in [lorawan.md](lorawan.md#payload-formats), and update this section, the energy overview in [user-guide.md](user-guide.md#energy-overview) and the status table in the [README](../README.md).
+

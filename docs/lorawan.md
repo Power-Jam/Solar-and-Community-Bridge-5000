@@ -217,6 +217,8 @@ Downlinks arrive in the RX windows after an uplink (Class A). The device does no
 - on the LoRa page with count, RSSI and SNR;
 - in the log as "Downlink received / ...".
 
+**Planned:** the AI dashboard should send its energy prediction as a downlink, for the energy overview screen. This is not built yet; see [development.md](development.md#downlink-from-the-ai-dashboard-for-the-energy-overview).
+
 ## Nonces and a full erase
 
 LoRaWAN 1.1 requires that a device never reuses a DevNonce. The nonces are stored in NVS (`crow-lora/nonces`) and survive firmware updates and `uploadfs`.

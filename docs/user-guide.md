@@ -230,6 +230,8 @@ Photos are downloaded once per product and kept in memory until the device resta
 
 - **Battery history & prediction in %:** a chart whose time axis is **live**. "now" with the current time stays in the middle, and full hours slide past with their grid lines, two hours either side. An hour label that would overlap "now" is hidden. Without a known time the axis only shows "now --:--".
 - **Sessions possible** and **Remaining battery life** cards: from the EEZ design (flow variables `sessionsPossible` and `remainingBatteryLife`). The firmware does not compute these yet.
+
+> **Not connected yet:** the chart line and both cards should show the prediction of the AI dashboard, sent to the device as a **downlink over LoRa**. That link still has to be built; see [development.md](development.md#downlink-from-the-ai-dashboard-for-the-energy-overview).
 - Reached through the nav bar's **battery pill** (always), and before choosing a learner when `ENERGY_OVERVIEW_FIRST=1`.
 
 The flow variable `forecastMode` tells how the screen was opened: `0` = on the way to choosing a learner, `1` = from the battery pill. With `ENERGY_OVERVIEW_FIRST=0`, a `forecastMode 0` visit skips straight on to Home.
