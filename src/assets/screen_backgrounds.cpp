@@ -17,7 +17,7 @@ struct Background {
 };
 
 // Transparent layers, so every level shares them and the road shows through around the oval
-// (made by tools/make_level_layers.py).
+// (made once with a local helper script, not in git).
 #define LEVEL_POINT_IMAGES(n)                                                       \
     {&objects.level_point_##n##__level_image, "S:/assets/level.lay"},                \
     {&objects.level_point_##n##__level_done_image, "S:/assets/level-done.lay"},      \
