@@ -18,6 +18,7 @@ Firmware for the **Solar & Community Bridge 5000 (SCB-5000)**: a solar-powered, 
 
 ```bash
 # 1. Install VS Code + the PlatformIO extension, then open this folder.
+#    For LoRaWAN: copy .env.example to .env and fill in the keys from ChirpStack.
 # 2. Put the pictures in the board's flash (only needed once, or when sd/ changes):
 pio run -t uploadfs
 # 3. Build and flash the firmware:
@@ -26,7 +27,7 @@ pio run -t upload
 pio device monitor -b 115200
 ```
 
-On first boot, set up WiFi and the shop server from the dashboards. Before that you need an admin learner and the dashboard PIN. The steps are in [docs/getting-started.md](docs/getting-started.md).
+On first boot, set up WiFi and the shop server from the dashboards. Before that you need an admin learner; the first time a dashboard is opened, you choose the dashboard PIN on the device. The steps are in [docs/getting-started.md](docs/getting-started.md).
 
 ## Documentation
 
@@ -66,11 +67,12 @@ On first boot, set up WiFi and the shop server from the dashboards. Before that 
 
 ```
 platformio.ini        build settings and feature flags
+.env.example          template for .env (LoRaWAN keys; .env stays out of git)
 partitions.csv        flash layout (2 app slots + ~10 MB for pictures)
 include/ src/         firmware (drivers, services, app, dashboard, generated EEZ UI)
 sd/                   pictures and GIFs that go into the board's flash
 chirpstack/           JavaScript payload decoder for ChirpStack
-scripts/              build-time scripts run by PlatformIO
+scripts/              build-time scripts run by PlatformIO (keys from .env, LVGL GIF patch)
 docs/                 this documentation
 ```
 

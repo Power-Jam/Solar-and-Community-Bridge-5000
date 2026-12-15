@@ -5,7 +5,7 @@ Every module in `src/services/`, plus the drivers and app modules other code cal
 The patterns used to share data between tasks (mailbox, snapshot, command queue, version counter, hand-over) are explained in [architecture.md](architecture.md#how-tasks-talk-to-each-other).
 
 **Background services** (own task, never touch LVGL):
-[wifi](#wifi_service) · [api](#api_service) · [lora](#lora_service) · [sd](#sd_service) · [ina](#ina_service) · [temp](#temp_service) · [gps](#gps_service) · [time](#time_service) · [audio](#audio_service)
+[wifi](#wifi_service) · [api](#api_service) · [pin](#pin_service) · [lora](#lora_service) · [sd](#sd_service) · [ina](#ina_service) · [temp](#temp_service) · [gps](#gps_service) · [time](#time_service) · [audio](#audio_service)
 
 **UI services** (LVGL task):
 [users](#users_service) · [shop](#shop_service) · [lesson](#lesson_service) · [tutorial](#tutorial_service)
@@ -75,6 +75,7 @@ The client for the **craft shop's web API** (a FastAPI server). It loads product
 ### Behaviour
 
 - **Settings** (URL, email, password) are saved in NVS (`shop-api/settings`) and set on the shop dashboard's Server tab. The URL is stored without a trailing slash.
+- **The password never goes back to the screen.** `api_settings()` returns the URL and email with an empty password; `api_has_password()` only says whether one is saved. When `api_save_and_test()` gets an empty password, the saved one is kept.
 - **Authentication:** HTTP Basic with the email and password, on every request.
 - **Timeouts:** 8 s connect and 8 s response.
 - **Start-up:** the task waits 3 s, then for WiFi. As soon as WiFi has an IP and a login is set, it tests the login (`GET /api/login`), loads everything, then downloads the photos. The splash screen follows this through `api_startup()`:
@@ -111,8 +112,9 @@ Items beyond these limits are silently left out.
 | Function | Thread | Does |
 |---|---|---|
 | `api_init()` | setup | Load settings, start the task |
-| `api_settings(&s)` | any | The saved settings, password included |
-| `api_save_and_test(s)` | any | Save, test, then load everything |
+| `api_settings(&s)` | any | The saved URL and email; the password is always left empty |
+| `api_has_password()` | any | Whether a password is saved |
+| `api_save_and_test(s)` | any | Save, test, then load everything. An empty password keeps the saved one. |
 | `api_test()` | any | Test the saved login again |
 | `api_status(out, size)`, `api_connected()`, `api_status_version()` | any | Connection status ("Connected as Thandi (thandi@...)") |
 | `api_startup()`, `api_startup_progress(&done, &total)` | any | First load, for the splash bar |
@@ -129,6 +131,45 @@ Items beyond these limits are silently left out.
 | `api_log_text(out, size, warn_color, error_color)`, `api_log_version()` | any | The log, with LVGL recolour commands |
 
 > Money is always in **cents** (`int32_t`). The server sends prices as strings like `"581.50"`; `cents()` converts them.
+
+---
+
+## pin_service
+
+*[include/services/pin_service.h](../include/services/pin_service.h) · [src/services/pin_service.cpp](../src/services/pin_service.cpp) · no task (called from the LVGL task)*
+
+The **dashboard PIN** that protects the device and shop dashboards. The PIN is chosen on the device the first time someone opens a dashboard; how that looks on screen is in [dashboards.md](dashboards.md#getting-in-dashboard-buttons-and-the-pin).
+
+### Behaviour
+
+- **Storage:** NVS namespace `dash-pin`. Key `record` holds a version byte, a 16-byte random salt and a 32-byte **PBKDF2-HMAC-SHA256** hash (10 000 rounds, about 0.1 s per try). The PIN itself is never saved. Key `failures` counts wrong tries in a row.
+- **Valid PIN:** 4 to 8 digits (`PinMinLength`, `PinMaxLength`), digits only.
+- **Comparison** goes over every byte, so the time taken does not give away how much of the hash matched.
+- **Lock-out:** the first 5 wrong tries in a row are free. After that, each next try has to wait:
+
+  | Wrong tries in a row | Wait before the next try |
+  |---|---|
+  | 1–4 | none |
+  | 5 | 30 s |
+  | 6 | 1 min |
+  | 7 | 2 min |
+  | 8 | 4 min |
+  | 9 | 8 min |
+  | 10 and more | 15 min |
+
+  A try during a wait is refused and **not** counted. The count is saved, and after a restart the full wait starts again, so pulling the power does not skip it. A right PIN, or choosing a new PIN, sets the count back to 0.
+- **Forgotten PIN:** build and flash once with `RESET_DASHBOARD_PIN=1`. `pin_service_init()` then clears the namespace and logs `[PIN] RESET_DASHBOARD_PIN: ...`. Flash again with `0` afterwards, otherwise the PIN is forgotten on every start.
+- **NVS not available:** logs `[PIN] NVS unavailable; the dashboards cannot be unlocked`; no PIN can be chosen or checked.
+
+### API
+
+| Function | Thread | Does |
+|---|---|---|
+| `pin_service_init()` | setup | Open `dash-pin`, load the hash and the failure count; with `RESET_DASHBOARD_PIN`, forget the PIN |
+| `pin_is_set()` | LVGL | Whether a PIN has been chosen |
+| `pin_wait_seconds()` | LVGL | Seconds before the next try is allowed (0 = now) |
+| `pin_check(pin)` | LVGL | True only for the right PIN. False when wrong, when none is set, or during a wait |
+| `pin_set(pin)` | LVGL | Save a new PIN with a fresh salt. False when not 4–8 digits or not saved |
 
 ---
 

@@ -62,9 +62,28 @@ pio device monitor -b 115200     # serial log
 
 There is one environment, `crowpanel_p4`, and it is the default, so you never need `-e`.
 
+### The LoRaWAN keys (`.env`)
+
+The LoRaWAN keys are **not** in the repository. They are read at build time from a file called `.env` in the project folder, which git ignores.
+
+1. Copy `.env.example` to `.env`.
+2. Fill in the four values of this board's device in ChirpStack, as hex digits without `0x`:
+   ```ini
+   LORA_DEV_EUI=70B3D57ED0079BC7
+   LORA_JOIN_EUI=0000000000000000
+   LORA_APP_KEY=<32 hex digits>
+   LORA_NWK_KEY=<32 hex digits>
+   ```
+   Spaces, colons and dashes (as ChirpStack may show them) and a `0x` prefix are allowed and removed.
+3. Build as usual.
+
+Without `.env` the firmware still builds, but LoRaWAN stays off: the build prints `load_env.py: no .env found; LoRaWAN is off`, and the dashboard says "Configure LoRaWAN DevEUI and keys in .env". A value with the wrong number of hex digits **stops the build**. Never commit `.env`. More in [lorawan.md](lorawan.md#keys-in-env).
+
 ### What happens during a build
 
-1. `scripts/patch_lvgl_gif.py` runs first (`extra_scripts = pre:`). It raises LVGL's GIF width limit from 480 to 1024 px in the downloaded LVGL library, because the tutorial GIFs are 663 px wide. If it cannot find the line to patch, it **stops the build** on purpose. Without the patch the tutorials would fail later, while the device runs.
+1. Two pre-build scripts run first (`extra_scripts` in `platformio.ini`):
+   - `scripts/patch_lvgl_gif.py` raises LVGL's GIF width limit from 480 to 1024 px in the downloaded LVGL library, because the tutorial GIFs are 663 px wide. If it cannot find the line to patch, it **stops the build** on purpose. Without the patch the tutorials would fail later, while the device runs.
+   - `scripts/load_env.py` reads the LoRaWAN keys from `.env` and passes them to the compiler as `LORA_DEV_EUI`, `LORA_JOIN_EUI`, `LORA_APP_KEY` and `LORA_NWK_KEY`.
 2. Everything in `src/` is compiled. The include paths `include/`, `include/eez`, `include/services`, `include/drivers`, `include/dashboard`, `include/app` and `include/assets` are all on the search path, so a file can say `#include "wifi_service.h"` without a folder.
 3. The firmware is linked into a 3 MB app slot (see [partitions](architecture.md#flash-partitions)).
 
@@ -97,8 +116,8 @@ All feature switches are `-D` flags in `platformio.ini` under `build_flags`. Cha
 | Flag | Default | Meaning |
 |---|---|---|
 | `ASSETS_ON_SD_CARD` | `0` | `0`: pictures come from the board's flash (LittleFS, filled with `uploadfs`). `1`: pictures come from a micro-SD card. |
-| `DEVELOPER_MODE` | `0` | `1`: after the splash screen the **device dashboard** opens, and the Dashboard buttons open without a PIN for every learner. `0`: the app opens straight away; the Dashboard buttons are shown only to **admin learners** and ask for the PIN. |
-| `DASHBOARD_PIN` | `"1234"` | PIN for the Dashboard buttons when `DEVELOPER_MODE=0`. Digits only, at most 8. **Change this before the device goes into the field.** |
+| `DEVELOPER_MODE` | `0` | `1`: after the splash screen the **device dashboard** opens, and the Dashboard buttons open without a PIN for every learner. `0`: the app opens straight away; the Dashboard buttons are shown only to **admin learners** and ask for the dashboard PIN. |
+| `RESET_DASHBOARD_PIN` | `0` (not in `platformio.ini`) | `1`: forget the saved dashboard PIN at start-up. Only for a forgotten PIN: flash such a build once, then flash a normal build again. See [dashboards.md](dashboards.md#forgotten-pin). |
 | `ENERGY_OVERVIEW_FIRST` | `0` | `1`: the energy overview comes before choosing a learner (at start-up, and when going back to the learner choice). `0`: start on choosing a learner. The nav bar's battery button always opens the energy overview. |
 
 ### LVGL and memory flags (change with care)
@@ -118,7 +137,7 @@ All feature switches are `-D` flags in `platformio.ini` under `build_flags`. Cha
 
 ### Settings in `include/board_config.h`
 
-Hardware and radio settings are `#define`s in [include/board_config.h](../include/board_config.h), not build flags. They include the pins, backlight timing, LoRaWAN keys and limits, sensor addresses and battery size. Every setting is listed in [hardware.md](hardware.md).
+Hardware and radio settings are `#define`s in [include/board_config.h](../include/board_config.h), not build flags. They include the pins, backlight timing, LoRaWAN limits, sensor addresses and battery size. The LoRaWAN keys are the exception: they come from `.env` (see above). Every setting is listed in [hardware.md](hardware.md).
 
 ---
 
@@ -130,13 +149,13 @@ With the default flags (`DEVELOPER_MODE=0`, `ENERGY_OVERVIEW_FIRST=0`):
 2. **Create the first learner.** With no learners saved, the home page goes straight to **User creation**. Type a name, pick one of the 9 avatars, **tick "Admin (dashboards)"** and press Confirm. Only admin learners can open the dashboards.
 3. **Connect to WiFi.**
    1. Open the learner's **Profile** (the user icon in the nav bar) and press **Dashboard**.
-   2. Enter the PIN (`DASHBOARD_PIN`, default `1234`).
+   2. **Choose the dashboard PIN.** There is no PIN yet, so the dialog asks "Choose a new PIN": type 4 to 8 digits, then the same PIN again. From now on every admin uses this PIN. Write it down somewhere safe: only a hash of it is stored, so nobody can read it back from the device.
    3. On the device dashboard, press the **WiFi** button. Pick your network, type the password and press Connect. The network is saved once it connects. Up to 5 networks are remembered.
 4. **Connect the craft shop server** (optional, only if you run the shop web API).
    1. Go to the **Shop** page and press its **Dashboard** button, then enter the PIN.
    2. Open the **Server** tab and press **Edit**.
    3. Fill in the address (for example `http://192.168.1.10:8000`), the login email and the password, then Save. The device logs in, loads the products and starts downloading the photos.
-5. **LoRaWAN.** Nothing to do on the device if the keys in `board_config.h` match a device on your ChirpStack server. It joins by itself. See [lorawan.md](lorawan.md).
+5. **LoRaWAN.** Nothing to do on the device if the firmware was built with a `.env` whose keys match a device on your ChirpStack server. It joins by itself. See [lorawan.md](lorawan.md).
 6. **Clock.** Nothing to do either. The clock is set from GPS (works offline) or from NTP once WiFi is up, and shown in South African time (SAST, UTC+2).
 
 > **Tip:** while you develop, set `DEVELOPER_MODE=1`. The device then opens on the device dashboard, and the Dashboard buttons work without a PIN, even for learners who are not admins.
@@ -164,6 +183,7 @@ Open it at **115200 baud**. Every module writes lines with its own prefix, so yo
 | `[SD]`, `[Storage]` | Mounting the storage, each picture loaded and its decode time |
 | `[Users]` | Learners loaded and saved |
 | `[Splash]` | When the splash screen closed |
+| `[PIN]` | Dashboard PIN storage problems, PIN reset |
 | `[Audio]` | I2S output |
 
 [troubleshooting.md](troubleshooting.md) explains the most important messages.
@@ -177,8 +197,9 @@ Open it at **115200 baud**. Every module writes lines with its own prefix, so yo
 | C/C++ code, `platformio.ini`, `board_config.h` | `pio run -t upload` |
 | Anything in `sd/` | `pio run -t uploadfs` |
 | Screens in EEZ Studio | Copy the generated code (see [ui-and-assets.md](ui-and-assets.md#eez-studio-workflow)), then `pio run -t upload` |
+| `.env` (LoRaWAN keys) | `pio run -t upload` |
 | Both code and pictures | Both commands |
 
-Saved data (learners, coins, avatar items, WiFi networks, shop server login, battery %, LoRaWAN nonces) lives in the `nvs` partition and **survives** both commands. Only a full flash erase (`pio run -t erase`) removes it.
+Saved data (learners, coins, avatar items, WiFi networks, shop server login, dashboard PIN, battery %, LoRaWAN nonces) lives in the `nvs` partition and **survives** both commands. Only a full flash erase (`pio run -t erase`) removes it.
 
 > After a full erase the LoRaWAN join nonces are gone too. ChirpStack may then reject the joins as replays until you reset the device's nonces in ChirpStack. See [lorawan.md](lorawan.md#nonces-and-a-full-erase).

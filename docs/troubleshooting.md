@@ -25,6 +25,9 @@ Find the symptom, check the serial log (115200 baud) for the message shown, and 
 | `patch_lvgl_gif.py: '#define MAX_WIDTH 480' not found ...; check the new LVGL version` | The LVGL version changed and the GIF patch no longer matches | Keep `lvgl/lvgl@9.5.0`, or update the script for the new LVGL source |
 | `patch_lvgl_gif.py: ... AnimatedGIF.h not found; did the LVGL folder move?` | Libraries not downloaded yet, or the LVGL layout changed | Build again (PlatformIO downloads libraries first); otherwise update the path in the script |
 | `'struct _objects_t' has no member named ...` | EEZ code from another branch, or a widget renamed in EEZ | Check out the matching EEZ branch and copy the generated code again; or fix the C++ that uses the old name |
+| `load_env.py: LORA_APP_KEY in .env must be 32 hex digits` (or `LORA_DEV_EUI ... 16 hex digits`) | A LoRaWAN value in `.env` is too short, too long or has a non-hex character | Copy the value again from ChirpStack; EUIs are 16 hex digits, keys 32 |
+| `load_env.py: .env line N has no '='` | A line in `.env` is not `NAME=value` | Fix or remove that line; comments start with `#` |
+| `load_env.py: no .env found; LoRaWAN is off` | No `.env` file in the project folder | Not an error: the build works without LoRaWAN. Copy `.env.example` to `.env` and fill it in to use LoRaWAN |
 | `uploadfs` fails with a size error | `sd/` is larger than the ~9.9 MB partition | Shrink or remove files |
 | Upload cannot connect | Wrong port, or board not in download mode | Use the USB-C UART port; hold BOOT while pressing RESET; close any open serial monitor |
 | First build is very slow | PlatformIO downloads the platform and libraries | Normal, only the first time |
@@ -68,7 +71,10 @@ Find the symptom, check the serial log (115200 baud) for the message shown, and 
 | Confirm is greyed out on User creation | Name or avatar missing | Type a name and pick an avatar |
 | New learner not added, `[Users] Learner list is full` | 12 learners already | No delete function yet; erase NVS to start over |
 | No Dashboard button on Profile / Shop | The selected learner is not an admin | Select or create an admin learner ("Admin (dashboards)" ticked) |
-| "Wrong PIN, try again" | Wrong PIN | The PIN is `DASHBOARD_PIN` in `platformio.ini` (default `1234`) |
+| "Wrong PIN, try again" | Wrong PIN | Try again; after 5 wrong tries in a row a wait starts |
+| "Too many wrong tries: wait N s" | Lock-out after 5 or more wrong tries (30 s, growing to 15 min) | Wait; tries during the wait do not count. A restart does not skip it |
+| PIN forgotten | – | Build once with `RESET_DASHBOARD_PIN=1`, choose a new PIN, then build again with 0 ([dashboards.md](dashboards.md#forgotten-pin)) |
+| "Saving the PIN failed" or `[PIN] NVS unavailable; the dashboards cannot be unlocked` | NVS could not be written or opened | Flash problem; try a full erase (loses all settings) |
 
 ## RFID and the lesson
 
@@ -100,7 +106,7 @@ Find the symptom, check the serial log (115200 baud) for the message shown, and 
 |---|---|---|
 | `[DS18B20] Not found on GPIO53 / check data, 3V3, GND and 4.7k pull-up` | Sensor missing or no pull-up | Add a 4.7 kΩ resistor from data to 3V3 |
 | `[DS18B20] Read failed / CRC error or sensor lost` | Noisy line or long cable | Shorter cable, stronger pull-up (2.2 kΩ) |
-| ChirpStack shows temperatures around 21–24 °C while the sensor is missing | `TEMP_MOCK_WHEN_MISSING 1` sends fake values | Set it to 0 in `board_config.h` |
+| LoRa status "Temperature not sent / no current DS18B20 reading" | No fresh reading from the sensor | See the two rows above; no temperature uplink is sent until the sensor works |
 
 ## GPS and clock
 
@@ -129,6 +135,7 @@ Find the symptom, check the serial log (115200 baud) for the message shown, and 
 | Shop says "The shop is not available: no connection to the server." | No WiFi, no server set, or wrong login | Shop dashboard → Server tab: check the status and the terminal |
 | `Not configured / set the server address` | No URL saved | Server tab → Edit |
 | `Wrong email or password (HTTP 401)` | Login wrong | Server tab → Edit |
+| "Type the password (needed for a new address or email)." | The password field was left empty while the URL or email changed | Type the password; an empty field only keeps the saved password for the same server and email |
 | `Server not reachable (connection refused)` / `(read Timeout)` | Server down, wrong address or port, firewall, or not on the same network | Open `<url>/api/redoc` from a laptop on the same WiFi |
 | `Server answered HTTP 404 / check the address` | Address points to something that is not the shop API | Use the base URL without `/api` |
 | Cards without photos | Photos still downloading, 404 (no photo), or a progressive JPEG | Server tab terminal: look for `Photo of product N: ...` |
@@ -142,6 +149,7 @@ See also the status table in [lorawan.md](lorawan.md#status-messages).
 
 | Symptom / message | Cause | Fix |
 |---|---|---|
+| `Configure LoRaWAN DevEUI and keys in .env` | No `.env`, or it still has the zeros from `.env.example` | Fill in `.env` ([lorawan.md](lorawan.md#keys-in-env)), build and flash again |
 | `LoRa radio init failed (...) / check module wiring` | SX1262 not answering | Check the HSPI pins (2–5), RESET 25, BUSY 49, IRQ 50 and 3V3 |
 | `ChirpStack join failed at SF7 (...) / retrying` repeatedly | No gateway in range, wrong keys/EUI, wrong MAC version in the device profile, or old nonces | Check the gateway's live frames in ChirpStack; check the keys; device profile LoRaWAN 1.1.0 EU868; flush OTAA nonces after a full erase |
 | Joins get slower and slower | Back-off doubles after each failed join (up to 24 h) | Restart the device after fixing the cause |

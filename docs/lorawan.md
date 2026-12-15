@@ -2,7 +2,7 @@
 
 The device sends its battery %, temperature, GPS position and memory use over **LoRaWAN** to a **ChirpStack** network server. This works without WiFi or internet at the device: only a LoRaWAN gateway within range is needed.
 
-*Code: [src/services/lora_service.cpp](../src/services/lora_service.cpp) · decoder: [chirpstack/payload_formatter.js](../chirpstack/payload_formatter.js) · settings: [include/board_config.h](../include/board_config.h)*
+*Code: [src/services/lora_service.cpp](../src/services/lora_service.cpp) · decoder: [chirpstack/payload_formatter.js](../chirpstack/payload_formatter.js) · settings: [include/board_config.h](../include/board_config.h) · keys: `.env` ([.env.example](../.env.example), [scripts/load_env.py](../scripts/load_env.py))*
 
 - [Radio settings](#radio-settings)
 - [Setting up ChirpStack](#setting-up-chirpstack)
@@ -60,23 +60,38 @@ The formatter is written for **ChirpStack v4**.
    - **Network key** = `LORA_NWK_KEY`
 4. Make sure a gateway on EU868 can hear 868.3 MHz at SF7 and is connected to this ChirpStack.
 
-### Using your own keys
+### Keys in `.env`
 
-The keys in `board_config.h` belong to the project's own test device. For a new device:
+The DevEUI, JoinEUI and the two keys are **not** in the repository. They live in a file called `.env` in the project root, which git ignores. The pre-build script [scripts/load_env.py](../scripts/load_env.py) reads it on every build and passes the values to the compiler as `LORA_DEV_EUI`, `LORA_JOIN_EUI`, `LORA_APP_KEY` and `LORA_NWK_KEY`.
 
-1. Generate a new DevEUI and two random 128-bit keys in ChirpStack.
-2. Put them in `board_config.h`:
-   ```c
-   #define LORA_DEV_EUI  UINT64_C(0x70B3D57ED0079BC7)
-   #define LORA_JOIN_EUI UINT64_C(0x0000000000000000)
-   #define LORA_APP_KEY  {0x5A, 0xE4, ... 16 bytes ...}
-   #define LORA_NWK_KEY  {0x73, 0xBF, ... 16 bytes ...}
+1. Copy the template: `cp .env.example .env` (or copy it in Explorer).
+2. In ChirpStack, generate or copy the DevEUI and the two 128-bit keys of the device (see [Setting up ChirpStack](#setting-up-chirpstack)).
+3. Fill them in:
    ```
-3. Flash the firmware.
+   # 16 hex digits each
+   LORA_DEV_EUI=70B3D57ED0079BC7
+   LORA_JOIN_EUI=0000000000000000
+   # 32 hex digits each
+   LORA_APP_KEY=<application key from ChirpStack>
+   LORA_NWK_KEY=<network key from ChirpStack>
+   ```
+4. Build and flash. The values are compiled in, so after changing `.env` you must build and upload again.
 
-> **Security note:** the keys are compiled in and committed to the repository. Anyone with access to the repository can impersonate this device on your ChirpStack. For a production fleet, give each device its own keys and keep them out of git (for example in a git-ignored header included from `board_config.h`).
+Rules the script checks:
 
-If the DevEUI or a key is all zeros, the LoRa task stops with "Configure LoRaWAN DevEUI and keys in board_config.h".
+| Field | Length | Notes |
+|---|---|---|
+| `LORA_DEV_EUI`, `LORA_JOIN_EUI` | 16 hex digits (8 bytes) | MSB first, as ChirpStack shows them |
+| `LORA_APP_KEY`, `LORA_NWK_KEY` | 32 hex digits (16 bytes) | MSB first |
+
+- Spaces, colons, dashes, quotes and a `0x` prefix are allowed and removed, so you can paste a key straight from ChirpStack.
+- Empty lines and lines starting with `#` are ignored.
+- A wrong length, a non-hex character or a line without `=` **stops the build** with a message such as `load_env.py: LORA_APP_KEY in .env must be 32 hex digits`.
+- Without a `.env` file the build still works, prints `load_env.py: no .env found; LoRaWAN is off (copy .env.example to .env)`, and all keys are 0.
+
+If the DevEUI or a key is all zeros (no `.env`, or the template values), the LoRa task stops with "Configure LoRaWAN DevEUI and keys in .env". The rest of the device works normally.
+
+> **Never commit `.env`.** Anyone with these keys can pretend to be this device on your ChirpStack. Give every device its own keys; one `.env` per device you flash.
 
 ## Joining
 
@@ -115,7 +130,7 @@ sequenceDiagram
 - **Nothing to send:**
   - **GPS:** no fresh fix → "GPS not sent / no fresh GPS fix".
   - **Energy:** no battery % yet → "Energy not sent / no battery charge yet".
-  - **Temperature:** with `TEMP_MOCK_WHEN_MISSING 1` (default) a **fake** temperature between 21.00 and 23.99 °C is sent when the DS18B20 has no fresh reading, and the log says "DS18B20 missing, sending mock temperature". With `0` it is skipped.
+  - **Temperature:** no fresh DS18B20 reading → "Temperature not sent / no current DS18B20 reading". No made-up value is ever sent.
 
   A skipped type is tried again at its next interval.
 - **Confirmed uplinks:** no; all uplinks are unconfirmed.
@@ -178,7 +193,7 @@ A total of 0 means that memory is not there (for example the pictures partition 
 
 A wrong length gives `{"errors": ["unexpected length 2 on FPort 20"]}`, and an unknown port `{"errors": ["unknown FPort 99"]}`.
 
-> If you change a payload in `lora_service.cpp`, change the formatter **in the same commit** and paste the new version into ChirpStack. (The formatter's header comment still names the old path `src/lora_service.cpp`; the code is now in `src/services/`.)
+> If you change a payload in `lora_service.cpp`, change the formatter **in the same commit** and paste the new version into ChirpStack.
 
 ## Airtime and duty cycle
 
@@ -223,8 +238,8 @@ What the CHIRPSTACK card and the log can say:
 | `Sending Memory / waiting for RX windows...` | Transmitting |
 | `Memory sent / fPort 50 / RX status 0` | Sent (status > 0 means a downlink came back) |
 | `Temperature uplink failed (<code>) / retry with button` | RadioLib error; look up `<code>` in RadioLib's `TypeDef.h` |
-| `GPS not sent / no fresh GPS fix` | Nothing to send |
-| `Configure LoRaWAN DevEUI and keys in board_config.h` | Keys missing; **radio stopped** |
+| `GPS not sent / no fresh GPS fix` | Nothing to send (Energy and Temperature have similar messages) |
+| `Configure LoRaWAN DevEUI and keys in .env` | Keys missing (no `.env` or all zeros); **radio stopped** |
 | `LoRa radio init failed (<code>) / check module wiring` | SX1262 not answering; **radio stopped** |
 | `LoRaWAN NVS unavailable; radio stopped` | Flash problem |
 | `Saved LoRaWAN nonces invalid / radio stopped` | Corrupt nonce data; erase NVS and flush nonces in ChirpStack |

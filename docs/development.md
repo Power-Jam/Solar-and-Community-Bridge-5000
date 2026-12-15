@@ -168,7 +168,8 @@ The 12 items are fixed in [src/app/avatar_shop.cpp](../src/app/avatar_shop.cpp) 
 
 | Change | Where |
 |---|---|
-| Dashboard PIN | `DASHBOARD_PIN` in `platformio.ini` |
+| Dashboard PIN | On the device: **Change PIN** in the PIN dialog. Forgotten: one build with `RESET_DASHBOARD_PIN=1` ([dashboards.md](dashboards.md#forgotten-pin)) |
+| LoRaWAN keys | `.env` (copy of `.env.example`), then build and flash again ([lorawan.md](lorawan.md#keys-in-env)) |
 | Developer mode | `DEVELOPER_MODE` in `platformio.ini` |
 | Time zone | `TimeZone` in `time_service.cpp` (POSIX format, for example `"SAST-2"`, `"CET-1CEST,M3.5.0,M10.5.0/3"`) |
 | Screen dim time / brightness | `BLIGHT_*` in `board_config.h` |
@@ -188,10 +189,10 @@ The 12 items are fixed in [src/app/avatar_shop.cpp](../src/app/avatar_shop.cpp) 
 - **`main`** is the stable branch. Work is done on a **feature branch** (for example `Feature_LoRa`, `feature-shop`, `fix-first-level`) and merged into `main` with a **pull request** on GitHub (`Power-Jam/Solar-and-Community-Bridge-5000`).
 - If the screens changed, use the **same branch name** in the EEZ project repository, and merge both.
 - Commit messages are short and say what changed ("add automatic messages LoRa", "change startup-sequence").
-- **What goes in git:** source code, `sd/` assets, `platformio.ini`, `partitions.csv`, `scripts/` (anything the build uses automatically), `chirpstack/`, `docs/`.
-- **What does not go in git:** `.pio/` (build output), VS Code local files, and `tools/` (local helper scripts). See `.gitignore`.
+- **What goes in git:** source code, `sd/` assets, `platformio.ini`, `partitions.csv`, `.env.example`, `scripts/` (anything the build uses automatically), `chirpstack/`, `docs/`.
+- **What does not go in git:** `.env` (the LoRaWAN keys), `.pio/` (build output), VS Code local files, and `tools/` (local helper scripts). See `.gitignore`.
 - Before merging: build without warnings, flash a real board, check the serial log for errors, and if `sd/` changed, run `uploadfs` and look at every changed screen.
-- **Before a release:** set `DEVELOPER_MODE=0`, choose a real `DASHBOARD_PIN`, consider `TEMP_MOCK_WHEN_MISSING 0`, and check that `LORA_*` keys are the device's own.
+- **Before a release:** set `DEVELOPER_MODE=0`, make sure `RESET_DASHBOARD_PIN` is 0, and check that `.env` holds this device's own LoRaWAN keys (the build log says `load_env.py: LoRaWAN values loaded from .env`).
 
 ---
 
@@ -218,7 +219,5 @@ The 12 items are fixed in [src/app/avatar_shop.cpp](../src/app/avatar_shop.cpp) 
 | Learners | No way to delete or rename a learner, or to change admin rights, on the device; at most 12 |
 | Audio | Driver and playback path exist, but no screen plays a sound and there is no `/audio/demo.wav` in `sd/` |
 | Over-the-air updates | A second app partition (`app1`) exists, but there is no OTA code yet |
-| Security | LoRaWAN keys and the dashboard PIN are in git; WiFi and shop passwords are stored unencrypted; the shop API uses plain HTTP with Basic auth; no PIN lock-out |
-| Data | `TEMP_MOCK_WHEN_MISSING` is on by default and sends fake temperatures |
+| Security | WiFi and shop passwords are stored unencrypted in NVS (NVS encryption is off); the shop API uses plain HTTP with Basic auth. (The LoRaWAN keys are in `.env`, outside git; the dashboard PIN is hashed and has a lock-out.) |
 | Shop | Editing a product with a description over 511 characters shortens it on the server; product photos only refresh after a restart |
-| Small inconsistencies | The header comment in `chirpstack/payload_formatter.js` names the old path `src/lora_service.cpp`. The comment above `InaSensor` in `ina_service.h` says "Which INA226" although the battery sensor is an INA260. Comments refer to helper scripts in `tools/`, which is not in git. |
