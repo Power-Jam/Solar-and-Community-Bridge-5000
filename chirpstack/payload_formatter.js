@@ -1,5 +1,5 @@
 // ChirpStack (v4) uplink codec: Device profiles > Codec > JavaScript functions.
-// Decodes the binary uplinks built in src/lora_service.cpp into the fields the
+// Decodes the binary uplinks built in src/services/lora_service.cpp into the fields the
 // mqttdashboard "solar" profile expects. All values are big-endian.
 //
 //   FPort 10  int16 temperature (0.01 C)
