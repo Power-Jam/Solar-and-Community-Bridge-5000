@@ -217,7 +217,7 @@ Everything in `include/board_config.h`:
 | `RFID_GPIO_SCK/MOSI/MISO` | 7, 6, 8 | Shared RFID SPI |
 | `PANEL_WIDTH`, `PANEL_HEIGHT` | 1024, 600 | Screen size |
 | `LCD_CLK_MHZ`, `LCD_H*`, `LCD_V*` | see above | DSI timing |
-| `LORA_DEV_EUI`, `LORA_JOIN_EUI`, `LORA_APP_KEY`, `LORA_NWK_KEY` | – | LoRaWAN OTAA credentials (see [lorawan.md](lorawan.md)) |
+| `LORA_DEV_EUI`, `LORA_JOIN_EUI`, `LORA_APP_KEY`, `LORA_NWK_KEY` | 0 | LoRaWAN OTAA credentials. Not set here: they come from `.env` through `scripts/load_env.py` and default to 0 (LoRaWAN off). See [lorawan.md](lorawan.md#keys-in-env). |
 | `LORA_GPIO_*` | see pin map | SX1262 pins |
 | `LORA_TCXO_VOLTAGE` | 1.8 | |
 | `LORA_AIRTIME_ALLOWANCE_MS_PER_HOUR` | 20000 | Own airtime limit |
@@ -230,6 +230,5 @@ Everything in `include/board_config.h`:
 | `BATTERY_INTERNAL_OHMS`, `BATTERY_CAPACITY_MAH` | 0.05, 10500 | Battery gauge |
 | `GPS_GPIO_RX`, `GPS_BAUD` | 48, 9600 | GPS |
 | `TEMP_GPIO_DATA` | 53 | DS18B20 |
-| `TEMP_MOCK_WHEN_MISSING` | 1 | Send a **fake** 21–24 °C temperature over LoRa when the DS18B20 has no fresh reading. Set to 0 in production so ChirpStack does not get made-up data. |
 | `AUDIO_FILE` | `/audio/demo.wav` | WAV file the audio test would play |
 | `AUDIO_GPIO_BCLK/LRCLK/DOUT/AMP`, `AUDIO_AMP_ON_LEVEL` | 22, 21, 23, 30, LOW | I2S and amplifier |

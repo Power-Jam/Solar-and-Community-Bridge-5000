@@ -54,12 +54,14 @@ flowchart TB
 ```
 Solar-and-Community-Bridge-5000/
 ├── platformio.ini                  Build environment, libraries, feature flags
+├── .env.example                    Template for .env (LoRaWAN keys; .env itself is git-ignored)
 ├── partitions.csv                  Flash layout
 ├── README.md
 ├── docs/                           This documentation
 ├── chirpstack/
 │   └── payload_formatter.js        Uplink decoder to paste into ChirpStack
 ├── scripts/
+│   ├── load_env.py                 Pre-build: LoRaWAN keys from .env → compiler defines
 │   └── patch_lvgl_gif.py           Pre-build: raise LVGL's GIF width limit
 ├── sd/                             Goes into the LittleFS partition (pio run -t uploadfs)
 │   └── assets/
@@ -74,7 +76,7 @@ Solar-and-Community-Bridge-5000/
 │       └── tutorial/               4 tutorial GIFs
 ├── include/
 │   ├── board_config.h              ALL pins and hardware settings
-│   ├── app_start.h                 DEVELOPER_MODE, DASHBOARD_PIN, ENERGY_OVERVIEW_FIRST defaults
+│   ├── app_start.h                 DEVELOPER_MODE, RESET_DASHBOARD_PIN, ENERGY_OVERVIEW_FIRST defaults
 │   ├── esp_panel_*.h               Display/touch panel driver config
 │   ├── app/  assets/  dashboard/  drivers/  services/   Headers per layer
 │   └── eez/                        Generated EEZ headers (screens.h, vars.h, ...)
@@ -85,7 +87,7 @@ Solar-and-Community-Bridge-5000/
 │   ├── assets/                     Picture registry
 │   ├── dashboard/                  Device + shop dashboards
 │   ├── drivers/                    display, touch, rfid
-│   ├── services/                   wifi, api, lora, sd, ina, temp, gps, time, audio,
+│   ├── services/                   wifi, api, pin, lora, sd, ina, temp, gps, time, audio,
 │   │                               users, shop, lesson, tutorial
 │   └── eez/                        Generated EEZ code + fonts/
 └── tools/                          (git-ignored) local helper scripts, see development.md
@@ -104,6 +106,7 @@ Solar-and-Community-Bridge-5000/
 | **services/** | | |
 | `wifi_service` | `wifi_service.h` | Saved networks, auto-connect, scanning |
 | `api_service` | `api_service.h` | Shop web API client: products, stock, orders |
+| `pin_service` | `pin_service.h` | Dashboard PIN: hashed storage, check, lock-out after wrong tries |
 | `lora_service` | `lora_service.h` | LoRaWAN join, automatic and manual uplinks |
 | `sd_service` | `sd_service.h` | Mount storage, decode pictures into PSRAM |
 | `ina_service` | `ina_service.h` | Solar and battery power, battery % gauge |
@@ -149,6 +152,7 @@ sequenceDiagram
     S->>S: sd_service_init (queues only)
     S->>BG: wifi task (sets up SDMMC host for the C6)
     S->>BG: api task (waits 3 s, then for WiFi)
+    S->>S: pin_service_init (open saved PIN hash)
     S->>BG: lora task (joins ChirpStack)
     S->>BG: ds18b20, gps, ina226 tasks
     S->>S: display_init (panel, LVGL, draw buffers)
@@ -318,10 +322,12 @@ Everything the device remembers between restarts is stored with the Arduino `Pre
 | `crow-wifi` | `networks` | `SavedNetworks` | `wifi_service` | Up to 5 networks (SSID + password), most recently used first |
 | `crow-wifi` | `credentials` | (old) | – | Old single network, migrated into `networks` and removed |
 | `shop-api` | `settings` | `ApiSettings` | `api_service` | Server URL, login email, password |
+| `dash-pin` | `record` | bytes | `pin_service` | Dashboard PIN: 16-byte random salt + PBKDF2-HMAC-SHA256 hash (10 000 rounds). The PIN itself is never saved. |
+| `dash-pin` | `failures` | number | `pin_service` | Wrong PIN tries in a row; kept across restarts for the lock-out |
 | `battery` | `percent` | float | `ina_service` | Last battery % (written per whole percent) |
 | `crow-lora` | `nonces` | bytes | `lora_service` | LoRaWAN DevNonce/JoinNonce buffer; needed so ChirpStack accepts the next join |
 
-> **Security note:** WiFi passwords and the shop password are stored **unencrypted** in NVS. Anyone with physical access and a USB cable can read them. NVS encryption is not enabled.
+> **Security note:** WiFi passwords and the shop password are stored **unencrypted** in NVS. Anyone with physical access and a USB cable can read them. NVS encryption is not enabled. The shop password is never shown on screen, and the dashboard PIN is only stored as a salted hash.
 
 ## Design decisions
 

@@ -297,7 +297,7 @@ Check the free space on the device dashboard's MEMORY card ("Files") before addi
 
 The `tools/` folder holds one-off scripts that made the pictures and edited the EEZ project. It is in `.gitignore`: **only files that the build uses automatically are kept in git**. Build-time scripts go in `scripts/` instead.
 
-Tools mentioned in code comments:
+Local tools the team used (the code no longer names them; it only says "a local helper script, not in git"):
 
 | Tool | Made |
 |---|---|

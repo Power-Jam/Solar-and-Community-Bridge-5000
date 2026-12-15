@@ -15,7 +15,7 @@ The device has two dashboards for staff and developers, both built in C++ with L
 
 ## Getting in: Dashboard buttons and the PIN
 
-*Code: `create_dashboard_access()` and the PIN dialog in [src/dashboard/landing_screen.cpp](../src/dashboard/landing_screen.cpp)*
+*Code: `create_dashboard_access()` and the PIN dialog in [src/dashboard/landing_screen.cpp](../src/dashboard/landing_screen.cpp); the PIN itself in [src/services/pin_service.cpp](../src/services/pin_service.cpp)*
 
 | Button | Where | Opens |
 |---|---|---|
@@ -25,10 +25,47 @@ The device has two dashboards for staff and developers, both built in C++ with L
 | | `DEVELOPER_MODE=0` | `DEVELOPER_MODE=1` |
 |---|---|---|
 | Who sees the buttons | Only admin learners (checked again every tick, so switching learners hides them) | Everyone |
-| PIN | `DASHBOARD_PIN` is asked every time | No PIN |
+| PIN | The dashboard PIN is asked every time | No PIN |
 | After the splash | App | Device dashboard |
 
-The PIN dialog is a number pad on LVGL's top layer, so the same dialog serves both pages. A wrong PIN shows "Wrong PIN, try again". The PIN is compared as a plain string, there is no lock-out after wrong attempts, and it is the same for every device built with the same `platformio.ini`.
+The PIN dialog is a number pad (0–9, ⌫, ✓) on LVGL's top layer, so the same dialog serves both pages. **One PIN** opens both dashboards, for every admin.
+
+### Choosing the PIN (first time)
+
+There is no PIN in the firmware. The **first time** an admin presses a Dashboard button, the dialog asks:
+
+1. **"Choose a new PIN"**: 4 to 8 digits ("Use 4 to 8 digits" if it is shorter).
+2. **"New PIN again"**: the same PIN. If the two differ: "The two PINs differ, try again", and it starts over.
+
+The PIN is saved and the dashboard opens.
+
+### Entering the PIN
+
+- **"Enter PIN"**, then ✓. A right PIN opens the dashboard.
+- A wrong PIN shows **"Wrong PIN, try again"**.
+- **Lock-out:** the first 5 wrong tries are free. After that, each try has to wait, longer after every further wrong one: **30 s, 1 min, 2 min, 4 min, 8 min, then 15 min** each time. The dialog shows "Too many wrong tries: wait N s". Tries during the wait are refused and do not count.
+- The count of wrong tries is saved, so a **restart does not skip the wait** (the wait starts again from the restart). A right PIN resets the count.
+- **Cancel** or tapping outside closes the dialog. Leaving the page clears a half-typed PIN.
+
+### Changing the PIN
+
+On the "Enter PIN" step, press **Change PIN** (next to Cancel):
+
+1. **"Enter the current PIN"** (wrong tries count for the lock-out).
+2. **"Choose a new PIN"** and **"New PIN again"**, as above.
+3. "New PIN saved"; the dialog goes back to "Enter PIN".
+
+### How the PIN is stored
+
+Only a **salted hash** is saved, never the PIN itself: PBKDF2-HMAC-SHA256 with a random 16-byte salt and 10 000 iterations (about 0.1 s per try on the ESP32-P4), in NVS namespace `dash-pin` (keys `record` and `failures`). The hash is compared in constant time. Reading the flash therefore does not reveal the PIN, although a 4-digit PIN could still be found by trying every value against a copied hash; a longer PIN makes that much harder.
+
+### Forgotten PIN
+
+1. Build and flash once with `RESET_DASHBOARD_PIN=1`, for example by adding `-D RESET_DASHBOARD_PIN=1` to `build_flags` in `platformio.ini`. At start-up the saved PIN is forgotten (`[PIN] RESET_DASHBOARD_PIN: the dashboard PIN is forgotten; choose a new one`).
+2. **Remove the flag** and flash a normal build again. Otherwise the PIN is forgotten at every start-up.
+3. The next admin who presses a Dashboard button chooses a new PIN.
+
+Learners, WiFi networks and other settings are kept. A developer-mode build (`DEVELOPER_MODE=1`) also opens the dashboards without a PIN, but does not change the saved PIN.
 
 ---
 
@@ -59,7 +96,7 @@ A dark "FIELD STATION — ENERGY / LOCATION / LORAWAN" screen.
 | **RFID READERS** | One panel per reader: connected or "Not found", its SS pin and chip ("SS GPIO28 / MFRC522 v2"), and the piece on it with its UID, or "Waiting for a tag". The shared SPI pins are listed too. | 4 times a second, redrawn only on change |
 | **CHIRPSTACK** | LoRaWAN status, last downlink, **Info** button (opens the [LoRa page](#lora-page)) | On change |
 | **SEND VIA LORA** | Four buttons: **Temp**, **Energy**, **GPS**, **Memory**. Each queues that uplink at once (the airtime limit still applies). | – |
-| **Mijn schermen** ("My screens") | Leaves the dashboard for the app (`FIRST_APP_SCREEN`) | – |
+| **My screens** | Leaves the dashboard for the app (`FIRST_APP_SCREEN`) | – |
 
 A sensor that is missing shows as "not found" or `--`. It does not stop the rest of the dashboard.
 
@@ -172,8 +209,10 @@ The newest **100** orders (highest id first):
 
 #### Server
 
-- **Connection:** the server address, the login email and the status ("Connected as ...", "Wrong email or password (HTTP 401)", "Server not reachable (...)").
+- **Connection:** the server address, the login email, the password as **"Saved"** (or `-` when none is saved; the password itself is never shown), and the status ("Connected as ...", "Wrong email or password (HTTP 401)", "Server not reachable (...)").
 - **Edit:** a form for the server address (must start with `http://`), email and password. **Save** stores them and tests the connection at once.
+  - The password field always starts **empty**: the saved password never goes back to the screen. With a password saved, the field says "Saved: leave empty to keep it".
+  - Leaving it empty keeps the saved password, but **only if the address and email stay the same**. For a new address or email the password must be typed again ("Type the password (needed for a new address or email)."), so a saved password is never sent to a server or account it was not typed for.
 - **Test:** log in again.
 - **Terminal:** everything the API task does: each request with method, path, HTTP status, size and duration; photo downloads; outcomes. Warnings in amber, errors in red. It follows new lines unless you scrolled up.
 

@@ -259,9 +259,14 @@ Each GIF needs a 663 × 388 frame buffer (~0.5 MB) in LVGL's heap. Only one exis
 |---|---|---|
 | After the splash | App (Home or energy overview) | Device dashboard |
 | Dashboard button on Profile and Shop | Only for **admin** learners | Always |
-| PIN | Asked every time | Not asked |
+| PIN | Asked every time (chosen the first time) | Not asked |
 
-**The PIN dialog** is a number pad (0–9, ⌫, ✓) over a darkened screen. A wrong PIN says "Wrong PIN, try again". Cancel or tapping outside closes it. Leaving the page clears a half-typed PIN.
+**The PIN dialog** is a number pad (0–9, ⌫, ✓) over a darkened screen. Cancel or tapping outside closes it. Leaving the page clears a half-typed PIN.
+
+- **The very first time** a Dashboard button is pressed, there is no PIN yet: the dialog asks to **choose** one (4 to 8 digits) and to type it **again**. Tell the other admins; one PIN opens both dashboards.
+- **After that** it asks "Enter PIN". A wrong PIN says "Wrong PIN, try again". After 5 wrong tries in a row it says "Too many wrong tries: wait N s" (30 s at first, up to 15 min).
+- **Change PIN** (next to Cancel) asks for the current PIN, then the new one twice.
+- **Forgotten?** A developer has to reset it with a special build. See [dashboards.md](dashboards.md#forgotten-pin).
 
 **Making someone an admin:** tick "Admin (dashboards)" when creating the learner. There is no way to change it later on the device; create a new learner instead.
 
