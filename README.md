@@ -74,6 +74,7 @@ sd/                   pictures and GIFs that go into the board's flash
 chirpstack/           JavaScript payload decoder for ChirpStack
 scripts/              build-time scripts run by PlatformIO (keys from .env, LVGL GIF patch)
 docs/                 this documentation
+eez-studio-project/   the EEZ Studio project with the screens (see its README)
 ```
 
 The full layout is in [docs/architecture.md](docs/architecture.md#folder-structure).

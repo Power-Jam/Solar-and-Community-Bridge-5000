@@ -22,7 +22,7 @@ How the screens are made, how the generated code gets into the firmware, how C++
 
 ```mermaid
 flowchart LR
-    FIGMA[Figma designs] --> EEZ[EEZ Studio project<br/>sibling repo]
+    FIGMA[Figma designs] --> EEZ[EEZ Studio project<br/>eez-studio-project/]
     FIGMA --> PICS[Cropped JPGs + .lay layers<br/>sd/assets]
     EEZ -->|build: src/ui| GEN[src/eez + include/eez]
     GEN --> FW[Firmware]
@@ -40,13 +40,13 @@ Three sources together make what is on screen:
 
 ## EEZ Studio workflow
 
-The screens live in a **separate repository** next to this one:
+The screens live in this repository, in the `eez-studio-project/` folder:
 
 ```
-../eez-studio-project/10inch_no_Images/10inch_no_Images.eez-project
+eez-studio-project/10inch_no_Images/10inch_no_Images.eez-project
 ```
 
-> **Use the matching branch.** Check out the branch of the EEZ repository with the same name as the firmware branch before you build. Generated code from another branch can refer to screens or objects that the firmware does not have, or the other way round.
+The EEZ project and the firmware now share one branch. To keep them in step, commit the `.eez-project` change together with the copied code.
 
 ### Steps
 
