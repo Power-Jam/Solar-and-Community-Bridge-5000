@@ -719,6 +719,13 @@ void api_init()
 void api_settings(ApiSettings *settings)
 {
     *settings = settings_now();
+    memset(settings->password, 0, sizeof(settings->password));
+}
+
+bool api_has_password()
+{
+    Locked locked;
+    return saved.password[0] != '\0';
 }
 
 bool api_save_and_test(const ApiSettings &settings)
@@ -729,7 +736,13 @@ bool api_save_and_test(const ApiSettings &settings)
     ApiSettings copy;
     {
         Locked locked;
+        char kept[ApiPasswordSize];
+        memcpy(kept, saved.password, sizeof(kept));
         saved = settings;
+        if (!saved.password[0]) {
+            memcpy(saved.password, kept, sizeof(kept));  // left empty on the form: unchanged
+        }
+        memset(kept, 0, sizeof(kept));
         // Without the trailing slash, so paths join cleanly.
         for (size_t end = strlen(saved.url); end > 0 && (saved.url[end - 1] == '/' || saved.url[end - 1] == ' ');
              --end) {
