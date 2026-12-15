@@ -96,6 +96,7 @@ Find the symptom, check the serial log (115200 baud) for the message shown, and 
 | `[INA260 battery] Not found at 0x41 ...` | Battery sensor missing or address not set | Solder the A0 jumper closed (A0 to VS) for 0x41 |
 | `[INA260 battery] Chip at 0x41 is not an INA260 (id ...)` | Another chip at that address | Check which board is wired there |
 | `... / OVER RANGE` | Current above the sensor's maximum (0.8 A solar, 15 A battery) | Check the load; for the solar sensor a bigger `INA_MAX_CURRENT_A` needs a smaller shunt |
+| Battery current has the wrong sign (discharging shown while charging) | INA260 Vin+ and Vin− swapped compared to what the firmware expects | The battery must be on **Vin+** and the power manager on **Vin−**; see [hardware.md](hardware.md#page-1-power-circuit) |
 | Battery % shows `--%` | No reading from the INA260 yet | See above |
 | Battery % seems wrong after a long time off | The gauge starts from the saved value and the voltage | It corrects itself; after a full charge it is set to 100 %. `[Battery] Start at ...` explains the start value. |
 | Battery % stays at the same value while charging | By design the voltage is not used while charging; only the counted current is | Normal; it reaches 100 % when charging tapers off |

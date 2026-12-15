@@ -34,7 +34,7 @@ On first boot, set up WiFi and the shop server from the dashboards. Before that 
 | Document | What it covers |
 |---|---|
 | [Getting started](docs/getting-started.md) | Tools, building, flashing, uploading pictures, build flags, first-time setup |
-| [Hardware](docs/hardware.md) | Board, every connected part, the full pin map, buses, power measurement, radio limits |
+| [Hardware](docs/hardware.md) | Board, every connected part, the full pin map, buses, wiring diagrams, power measurement, radio limits |
 | [Architecture](docs/architecture.md) | Folder layout, start-up sequence, FreeRTOS tasks, how tasks talk to each other, memory, flash partitions, saved settings |
 | [User guide](docs/user-guide.md) | Every screen for learners and admins, and how to move between them |
 | [Lesson 1](docs/lesson-1.md) | The first lesson step by step: RFID game pieces, questions, stories, reward |
