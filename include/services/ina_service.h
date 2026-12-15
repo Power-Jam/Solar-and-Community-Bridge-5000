@@ -15,7 +15,8 @@ struct InaReading {
     uint8_t battery_percent;
 };
 
-// Which INA226: solar panel -> inverter, and battery -> inverter.
+// Which sensor: the INA226 between solar panel and inverter, or the INA260 between battery and
+// inverter.
 enum InaSensor : size_t {
     INA_SOLAR = 0,
     INA_BATTERY = 1,

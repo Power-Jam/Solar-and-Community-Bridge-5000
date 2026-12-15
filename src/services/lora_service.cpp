@@ -150,13 +150,7 @@ const char *build_uplink(uint8_t kind, Uplink &uplink)
         // FPort 10: int16 temperature in 0.01 C.
         float celsius = 0;
         if (!temp_service_latest(&celsius)) {
-#if TEMP_MOCK_WHEN_MISSING
-            // Mock reading: 21.00 C .. 23.99 C so successive uplinks differ.
-            celsius = 21.0f + static_cast<float>(esp_random() % 300) / 100.0f;
-            lora_log("DS18B20 missing, sending mock temperature %.2f C", celsius);
-#else
-            return "no current DS18B20 reading";
-#endif
+            return "no current DS18B20 reading";  // nothing is sent without a real reading
         }
         uplink.port = 10;
         put(uplink, scaled<int16_t>(celsius, 100));
@@ -377,7 +371,7 @@ void radio_task(void *)
 
     // An all-zero JoinEUI is valid on ChirpStack, so only the DevEUI and keys are checked.
     if (LORA_DEV_EUI == 0 || any_app_key == 0 || any_network_key == 0) {
-        publish_status("Configure LoRaWAN DevEUI and keys in board_config.h");
+        publish_status("Configure LoRaWAN DevEUI and keys in .env");
         vTaskSuspend(nullptr);
     }
 

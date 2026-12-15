@@ -14,7 +14,7 @@ struct Tutorial {
 };
 
 // "S:" is LV_FS_POSIX_LETTER, like the pictures in screen_backgrounds.
-// The GIFs are re-encoded with tools/shrink_gif.py so they fit in flash.
+// The GIFs are re-encoded smaller (with a local helper script, not in git) so they fit in flash.
 const Tutorial tutorials[] = {
     {&objects.tutorial_add_user, &objects.tutorial_add_user_gif, "S:/assets/tutorial/add-user.gif"},
     {&objects.tutorial_energy_overview, &objects.tutorial_energy_overview_gif,
