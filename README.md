@@ -56,7 +56,7 @@ On first boot, set up WiFi and the shop server from the dashboards. Before that 
 | Lesson 2 and later | Screen exists in EEZ, no lesson logic yet |
 | Avatar shop (12 items, coins) | Working |
 | Craft shop catalogue + shop dashboard | Working, needs the shop web server |
-| Energy overview | Date and time axis are live; chart values and forecast cards come from the EEZ design |
+| Energy overview | Date and time axis are live; chart values and forecast cards come from the EEZ design. **Still to do:** connect it to the AI dashboard with a downlink over LoRa |
 | Solar/battery measurement and battery % | Working |
 | Temperature, GPS, clock (GPS + NTP) | Working |
 | LoRaWAN uplinks to ChirpStack | Working |
