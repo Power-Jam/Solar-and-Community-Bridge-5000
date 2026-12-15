@@ -9,3 +9,6 @@ tools/
 
 # LoRaWAN keys (see .env.example)
 .env
+
+# Stray folder left by a headless EEZ Studio build
+eez-studio-project/**/\[object Object\]/
