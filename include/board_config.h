@@ -34,11 +34,20 @@
 #define LCD_VBP 23
 #define LCD_VFP 21
 
-// LoRaWAN OTAA credentials; replace these placeholders with the ChirpStack device values.
-#define LORA_DEV_EUI UINT64_C(0x70B3D57ED0079BC7)
-#define LORA_JOIN_EUI UINT64_C(0x0000000000000000)
-#define LORA_APP_KEY {0x5A, 0xE4, 0x45, 0xD1, 0x84, 0xE3, 0x2A, 0x0C, 0xEB, 0x27, 0xBB, 0x69, 0x83, 0x05, 0xC0, 0xF9}
-#define LORA_NWK_KEY {0x73, 0xBF, 0xAC, 0x43, 0xE1, 0x52, 0xBF, 0xA0, 0x0E, 0x1B, 0x64, 0x35, 0xBF, 0xC9, 0x76, 0x87}
+// LoRaWAN OTAA credentials: set in .env (gitignored, see .env.example) and passed in by
+// scripts/load_env.py. Without .env they stay zero and LoRaWAN does not start.
+#ifndef LORA_DEV_EUI
+#define LORA_DEV_EUI UINT64_C(0)
+#endif
+#ifndef LORA_JOIN_EUI
+#define LORA_JOIN_EUI UINT64_C(0)
+#endif
+#ifndef LORA_APP_KEY
+#define LORA_APP_KEY {0}
+#endif
+#ifndef LORA_NWK_KEY
+#define LORA_NWK_KEY {0}
+#endif
 
 #define LORA_GPIO_SCK 2
 #define LORA_GPIO_MOSI 3

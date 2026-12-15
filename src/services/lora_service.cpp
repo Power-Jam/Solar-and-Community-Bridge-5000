@@ -377,7 +377,7 @@ void radio_task(void *)
 
     // An all-zero JoinEUI is valid on ChirpStack, so only the DevEUI and keys are checked.
     if (LORA_DEV_EUI == 0 || any_app_key == 0 || any_network_key == 0) {
-        publish_status("Configure LoRaWAN DevEUI and keys in board_config.h");
+        publish_status("Configure LoRaWAN DevEUI and keys in .env");
         vTaskSuspend(nullptr);
     }
 

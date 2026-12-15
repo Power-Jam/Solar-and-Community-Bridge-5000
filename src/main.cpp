@@ -27,6 +27,7 @@
 #include "time_service.h"
 #include "wifi_service.h"
 #include "api_service.h"
+#include "pin_service.h"
 
 #include <atomic>
 
@@ -117,6 +118,7 @@ void setup()
     wifi_init([] {});
 #endif
     api_init();
+    pin_service_init();
     lora_service_init();
     temp_service_init();
     gps_service_init();
